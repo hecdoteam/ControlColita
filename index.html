@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Colita Pro" />
+  <title>Colita Pro — Control de Colita y Cuotas</title>
+
+  <!-- Icono SVG embebido (Favicon y Apple Touch Icon generado vía Canvas) -->
+  <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f172a'/><rect x='6' y='6' width='88' height='88' rx='18' fill='none' stroke='%2310b981' stroke-width='4'/><text x='50' y='63' font-family='Arial, sans-serif' font-weight='bold' font-size='44' fill='%2310b981' text-anchor='middle'>C$</text></svg>" />
+  <link id="apple-icon" rel="apple-touch-icon" href="" />
+  <link id="manifest-link" rel="manifest" href="" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              850: '#162032',
+              950: '#090e1a'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Ajustes de usabilidad móvil y escritorio */
+    body {
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
+
+  <!-- TOAST DE NOTIFICACIÓN RÁPIDA -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
+
+  <!-- MODAL DE CONFIGURACIÓN FIREBASE (Si aún no se han pegado credenciales) -->
+  <div id="firebase-setup-banner" class="hidden bg-amber-900/90 border-b border-amber-500/40 px-4 py-2.5 text-xs text-amber-100 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0"></i>
+      <span><strong>Modo Demostración Local:</strong> Pega tus credenciales de Firebase en el código o configúralas aquí para sincronizar en la nube.</span>
+    </div>
+    <button onclick="openFirebaseModal()" class="bg-amber-500 text-slate-950 font-bold px-2.5 py-1 rounded text-xs shrink-0 hover:bg-amber-400">Conectar Firebase</button>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 1. PANTALLA DE LOGIN (CÉDULA Y CONTRASEÑA)                -->
+  <!-- ========================================================= -->
+  <div id="login-screen" class="flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-3 shadow-inner">
+          <span class="text-3xl font-black text-emerald-400 tracking-tighter">C$</span>
+        </div>
+        <h1 class="text-2xl font-bold text-white">Colita Pro</h1>
+        <p class="text-slate-400 text-sm mt-1">Control de Colita, Flotilla y Cuotas</p>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Número de Cédula</label>
+          <div class="relative">
+            <i data-lucide="id-card" class="w-5 h-5 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input
+              type="text"
+              id="login-cedula"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              placeholder="Ej. 00112345678"
+              required
+              autocomplete="username"
+              class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl pl-11 pr-4 py-3.5 text-lg text-white placeholder-slate-600 focus:outline-none transition"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Contraseña</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-5 h-5 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input
+              type="password"
+              id="login-pass"
+              placeholder="••••••••"
+              required
+              autocomplete="current-password"
+              class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl pl-11 pr-12 py-3.5 text-lg text-white placeholder-slate-600 focus:outline-none transition"
+            />
+            <button type="button" onclick="togglePasswordVisibility('login-pass')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+              <i data-lucide="eye" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="btn-login" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-900/30 transition flex items-center justify-center gap-2 text-base mt-2">
+          <span>Iniciar Sesión</span>
+          <i data-lucide="arrow-right" class="w-5 h-5"></i>
+        </button>
+      </form>
+
+      <!-- Acceso inicial de emergencia / primera configuración -->
+      <div class="mt-6 pt-4 border-t border-slate-800/80 text-center">
+        <p class="text-xs text-slate-500">Acceso por defecto inicial (si la base está vacía):</p>
+        <p class="text-xs text-slate-400 mt-0.5 font-mono">Cédula: <span class="text-emerald-400">00000000000</span> | Clave: <span class="text-emerald-400">admin123</span></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 2. APLICACIÓN PRINCIPAL (OCULTA HASTA INICIAR SESIÓN)     -->
+  <!-- ========================================================= -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col max-w-7xl w-full mx-auto">
+
+    <!-- BARRA SUPERIOR -->
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center font-black text-emerald-400 text-lg">
+          C$
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-white text-base leading-tight">Colita Pro</h1>
+            <span id="sync-indicator" title="Estado de sincronización" class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+          </div>
+          <p id="user-badge" class="text-xs text-slate-400 truncate max-w-[180px] sm:max-w-xs">Cargando...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Botón Clave Maestra Admin (si es operador o quiere elevar privilegios) -->
+        <button id="btn-unlock-admin" onclick="promptAdminMasterKey()" title="Desbloquear Panel Admin" class="hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition">
+          <i data-lucide="key-round" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Toggle Tema Claro / Oscuro -->
+        <button onclick="toggleTheme()" title="Cambiar tema" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          <i data-lucide="sun-moon" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Cerrar sesión -->
+        <button onclick="logout()" title="Cerrar Sesión" class="p-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-400 border border-rose-800/40 transition flex items-center gap-1 text-xs font-semibold px-2.5">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Salir</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- NAVEGACIÓN DE PESTAÑAS (Se adapta según el Rol) -->
+    <nav id="main-nav" class="bg-slate-900/70 border-b border-slate-800 px-3 py-2 flex gap-1.5 overflow-x-auto no-scrollbar">
+      <button data-tab="tab-registro" onclick="switchTab('tab-registro')" class="nav-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-emerald-600 text-white">
+        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+        <span>Registrar y Reporte</span>
+      </button>
+      <button data-tab="tab-cuotas" onclick="switchTab('tab-cuotas')" class="nav-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-800">
+        <i data-lucide="calendar-check" class="w-4 h-4"></i>
+        <span>Cuotas (Sem/Men)</span>
+      </button>
+      <button id="nav-admin-btn" data-tab="tab-admin" onclick="switchTab('tab-admin')" class="nav-btn hidden flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-800">
+        <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+        <span>Panel Admin</span>
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- VISTA EXCLUSIVA: USUARIO DE VISTAS (CHOFER SOLO LECTURA)  -->
+    <!-- ========================================================= -->
+    <main id="driver-readonly-view" class="hidden flex-1 p-4 space-y-5">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Portal Personal del Chofer</span>
+          <h2 id="drv-welcome-name" class="text-xl font-bold text-white mt-0.5">Hola, Chofer</h2>
+          <p id="drv-category-info" class="text-xs text-slate-400 mt-0.5">Categoría: —</p>
+        </div>
+
+        <!-- Filtro de fecha para el chofer -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div>
+            <label class="block text-[10px] uppercase text-slate-400">Desde</label>
+            <input type="date" id="drv-date-from" onchange="renderDriverView()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-[10px] uppercase text-slate-400">Hasta</label>
+            <input type="date" id="drv-date-to" onchange="renderDriverView()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjetas de Resumen Personal (Privacidad: SIN Colita ni Tasa interna) -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400 font-medium">Viajes Realizados</p>
+          <p id="drv-stat-count" class="text-2xl font-black text-white mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-emerald-500/30 rounded-2xl p-4">
+          <p class="text-xs text-emerald-400 font-medium">Total a Cobrar (RD$)</p>
+          <p id="drv-stat-pay" class="text-2xl font-black text-emerald-400 mt-1">RD$ 0.00</p>
+        </div>
+        <div id="drv-quota-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400 font-medium">Estado de Cuota Anual</p>
+          <p id="drv-quota-status" class="text-sm font-bold text-white mt-1">Al día</p>
+          <p id="drv-quota-detail" class="text-xs text-slate-400 mt-0.5">—</p>
+        </div>
+      </div>
+
+      <!-- Tabla de Viajes Personales -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+          <h3 class="font-bold text-sm text-white">Mis Servicios Registrados</h3>
+          <span class="text-xs text-slate-400">Vista de solo lectura</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-950/60 text-slate-400 text-xs uppercase border-b border-slate-800">
+                <th class="py-3 px-3">Fecha</th>
+                <th class="py-3 px-3">Recibo / Hab.</th>
+                <th class="py-3 px-3">Ficha</th>
+                <th class="py-3 px-3">Tipo</th>
+                <th class="py-3 px-3 text-right">Monto US$</th>
+                <th class="py-3 px-3 text-right text-emerald-400">Pago RD$</th>
+                <th class="py-3 px-3">Comentario</th>
+              </tr>
+            </thead>
+            <tbody id="drv-trips-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- PESTAÑA 1: REGISTRO RÁPIDO Y REPORTE GENERAL              -->
+    <!-- ========================================================= -->
+    <main id="tab-registro" class="flex-1 p-3 sm:p-5 space-y-5">
+
+      <!-- FORMULARIO RÁPIDO DE DIGITACIÓN (Híbrido Móvil / PC) -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-base text-white flex items-center gap-2">
+            <i data-lucide="file-plus-2" class="w-5 h-5 text-emerald-400"></i>
+            <span>Nuevo Registro de Servicio</span>
+          </h2>
+          <span id="base-rate-pill" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 font-mono">
+            Liquidación Chofer: 50.00
+          </span>
+        </div>
+
+        <form id="trip-form" autocomplete="off" class="space-y-3.5">
+          <!-- Fila 1: Fecha, No. Recibo/Hab, Buscador Rápido Ficha+Chofer -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <!-- FECHA -->
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-semibold text-slate-400 mb-1">FECHA</label>
+              <input type="date" id="f-fecha" required class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none" />
+            </div>
+
+            <!-- NO. RECIBO / HABITACIÓN (Opcional) -->
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-semibold text-slate-400 mb-1">NO. RECIBO / HAB. <span class="text-slate-500 font-normal">(Opc.)</span></label>
+              <input
+                type="text"
+                id="f-recibo"
+                inputmode="numeric"
+                placeholder="Ej. 4512 o Hab 204"
+                oninput="checkDuplicateReceipt()"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none"
+              />
+              <p id="recibo-warning" class="hidden text-[11px] text-amber-400 mt-1 flex items-center gap-1">
+                <i data-lucide="info" class="w-3 h-3"></i> <span>Ya registraste este número hoy.</span>
+              </p>
+            </div>
+
+            <!-- BUSCADOR RÁPIDO DE FICHA + CHOFER ACTIVO -->
+            <div class="sm:col-span-6 relative">
+              <label class="block text-xs font-semibold text-slate-400 mb-1">FICHA / CHOFER ACTIVO *</label>
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input
+                  type="text"
+                  id="f-ficha-search"
+                  inputmode="numeric"
+                  placeholder="Escribe ficha (ej. 70) o nombre..."
+                  onfocus="openFichaDropdown()"
+                  oninput="filterFichaDropdown()"
+                  class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl pl-9 pr-9 py-2.5 text-sm font-semibold text-white placeholder-slate-600 focus:outline-none"
+                />
+                <button type="button" id="btn-clear-ficha" onclick="clearSelectedFicha()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <input type="hidden" id="f-ficha-code" />
+              <input type="hidden" id="f-chofer-name" />
+              <input type="hidden" id="f-chofer-cedula" />
+
+              <!-- Lista desplegable de autocompletado -->
+              <div id="ficha-dropdown" class="hidden absolute left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl max-h-56 overflow-y-auto z-40 divide-y divide-slate-800"></div>
+              <p id="ficha-error" class="hidden text-[11px] text-rose-400 mt-1 font-medium">Selecciona una ficha activa válida de la lista.</p>
+            </div>
+          </div>
+
+          <!-- Fila 2: Monto RD$, Monto US$, y Cálculos en Vivo (*TASA, *PAGADO, *COLITA) -->
+          <div class="grid grid-cols-2 sm:grid-cols-12 gap-3 items-start">
+            <!-- MONTORD -->
+            <div class="col-span-1 sm:col-span-3">
+              <label class="block text-xs font-semibold text-slate-400 mb-1">MONTO RD$ *</label>
+              <input
+                type="text"
+                id="f-montord"
+                inputmode="decimal"
+                placeholder="0.00"
+                required
+                oninput="recalculateTripForm()"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-base font-bold text-white placeholder-slate-600 focus:outline-none"
+              />
+            </div>
+
+            <!-- MONTOUS -->
+            <div class="col-span-1 sm:col-span-3">
+              <label class="block text-xs font-semibold text-slate-400 mb-1">MONTO US$ *</label>
+              <input
+                type="text"
+                id="f-montous"
+                inputmode="decimal"
+                placeholder="0.00"
+                required
+                oninput="recalculateTripForm()"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-base font-bold text-white placeholder-slate-600 focus:outline-none"
+              />
+            </div>
+
+            <!-- TARJETA DE CÁLCULOS AUTOMÁTICOS (*) -->
+            <div class="col-span-2 sm:col-span-6 grid grid-cols-3 gap-2 bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
+              <div>
+                <span class="block text-[10px] uppercase text-slate-400">*TASA</span>
+                <span id="calc-tasa" class="text-sm sm:text-base font-black text-slate-200 font-mono">0.00</span>
+              </div>
+              <div>
+                <span class="block text-[10px] uppercase text-slate-400">*PAGO CHOFER</span>
+                <span id="calc-pagado" class="text-sm sm:text-base font-black text-sky-400 font-mono">RD$ 0</span>
+              </div>
+              <div>
+                <span class="block text-[10px] uppercase text-slate-400">*COLITA</span>
+                <span id="calc-colita" class="text-sm sm:text-base font-black text-emerald-400 font-mono">RD$ 0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ALERTA INTELIGENTE DE TASA (Amarilla o Roja) -->
+          <div id="rate-alert-box" class="hidden rounded-xl p-3 text-xs flex items-start gap-2.5 border">
+            <i id="rate-alert-icon" data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+            <div class="flex-1">
+              <p id="rate-alert-title" class="font-bold"></p>
+              <p id="rate-alert-msg" class="opacity-90 mt-0.5"></p>
+            </div>
+          </div>
+
+          <!-- Fila 3: Tipo (Regular / Gerencia), Comentario Opcional y Botón Guardar -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <!-- TIPO (Switch grande táctil + atajo teclado R / G) -->
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-semibold text-slate-400 mb-1">TIPO DE SERVICIO <span class="text-[10px] text-slate-500 hidden sm:inline">(Teclas R / G)</span></label>
+              <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                <button type="button" id="btn-tipo-regular" onclick="setTipo('Regular')" class="py-2 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow">
+                  Regular
+                </button>
+                <button type="button" id="btn-tipo-gerencia" onclick="setTipo('Gerencia')" class="py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">
+                  Gerencia
+                </button>
+              </div>
+              <input type="hidden" id="f-tipo" value="Regular" />
+            </div>
+
+            <!-- COMENTARIO OPCIONAL -->
+            <div class="sm:col-span-5">
+              <label class="block text-xs font-semibold text-slate-400 mb-1">COMENTARIO <span class="text-slate-500 font-normal">(Opcional)</span></label>
+              <input
+                type="text"
+                id="f-comentario"
+                placeholder="Nota rápida del servicio..."
+                class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none"
+              />
+            </div>
+
+            <!-- BOTÓN GUARDAR -->
+            <div class="sm:col-span-3">
+              <button type="submit" id="btn-save-trip" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-emerald-950/50 transition flex items-center justify-center gap-2 text-sm h-[42px]">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>Guardar Viaje</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- TARJETAS DE TOTALES EN VIVO DEL REPORTE FILTRADO -->
+      <section class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Cobrado RD$</p>
+          <p id="sum-rd" class="text-lg sm:text-xl font-black text-white mt-0.5 font-mono">RD$ 0</p>
+          <p id="sum-count" class="text-[11px] text-slate-500 mt-0.5">0 servicios</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Cobrado US$</p>
+          <p id="sum-us" class="text-lg sm:text-xl font-black text-white mt-0.5 font-mono">US$ 0.00</p>
+          <p id="sum-avg-rate" class="text-[11px] text-slate-400 mt-0.5">Tasa prom: 0.00</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+          <p class="text-[11px] uppercase tracking-wider text-sky-400">Pago Choferes</p>
+          <p id="sum-paid" class="text-lg sm:text-xl font-black text-sky-400 mt-0.5 font-mono">RD$ 0</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Liquidación base</p>
+        </div>
+        <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl p-3.5">
+          <p class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold">Total Colita</p>
+          <p id="sum-colita" class="text-lg sm:text-xl font-black text-emerald-400 mt-0.5 font-mono">RD$ 0</p>
+          <p class="text-[11px] text-emerald-500/80 mt-0.5">Margen neto</p>
+        </div>
+        <div class="col-span-2 sm:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-col justify-center">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-400">Regular:</span>
+            <span id="sum-reg-count" class="font-bold text-white">0</span>
+          </div>
+          <div class="flex justify-between text-xs mt-1">
+            <span class="text-slate-400">Gerencia:</span>
+            <span id="sum-ger-count" class="font-bold text-amber-400">0</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- FILTROS Y TABLA DEL REPORTE GENERAL (11 COLUMNAS) -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
+        <!-- Barra de filtros y exportación -->
+        <div class="p-4 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <div>
+              <label class="block text-[10px] uppercase text-slate-400">Desde</label>
+              <input type="date" id="filter-from" onchange="renderTripsTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-slate-400">Hasta</label>
+              <input type="date" id="filter-to" onchange="renderTripsTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-slate-400">Tipo</label>
+              <select id="filter-tipo" onchange="renderTripsTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white">
+                <option value="ALL">Todos</option>
+                <option value="Regular">Regular</option>
+                <option value="Gerencia">Gerencia</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-slate-400">Ficha / Chofer</label>
+              <input type="text" id="filter-search" oninput="renderTripsTable()" placeholder="Buscar..." class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white w-28 sm:w-36" />
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="copyWhatsAppSummary()" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+              <span>Copiar WhatsApp</span>
+            </button>
+            <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Excel / CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabla exacta con las 10 columnas + Comentario -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm whitespace-nowrap">
+            <thead>
+              <tr class="bg-slate-950 text-slate-400 text-[11px] uppercase border-b border-slate-800">
+                <th class="py-3 px-3">FECHA</th>
+                <th class="py-3 px-3">NO.RECIBO</th>
+                <th class="py-3 px-3">FICHA</th>
+                <th class="py-3 px-3 text-right">MONTORD</th>
+                <th class="py-3 px-3 text-right">MONTOUS</th>
+                <th class="py-3 px-3 text-right">*TASA</th>
+                <th class="py-3 px-3">TIPO</th>
+                <th class="py-3 px-3">NOMBRE DEL CHOFER</th>
+                <th class="py-3 px-3 text-right text-sky-400">*MONTOPAGADORD</th>
+                <th class="py-3 px-3 text-right text-emerald-400">*COLITA</th>
+                <th class="py-3 px-3">COMENTARIO</th>
+                <th id="th-admin-actions" class="py-3 px-3 text-center hidden">ACCIONES</th>
+              </tr>
+            </thead>
+            <tbody id="trips-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- PESTAÑA 2: CONTROL DE CUOTAS (SEMANALES Y MENSUALES)      -->
+    <!-- ========================================================= -->
+    <main id="tab-cuotas" class="hidden flex-1 p-3 sm:p-5 space-y-5">
+      <!-- Formulario de Abono / Pago Libre -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="font-bold text-base text-white flex items-center gap-2">
+              <i data-lucide="wallet" class="w-5 h-5 text-emerald-400"></i>
+              <span>Registrar Pago de Cuota (Bolsa Anual)</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Registra cualquier abono sin importar si paga de más o de menos; el sistema calcula hasta qué semana o mes cubre.</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700 text-slate-300">
+              Colaborador: <strong id="lbl-cuota-colab" class="text-emerald-400">RD$ 1,000</strong>/sem
+            </span>
+            <span class="bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700 text-slate-300">
+              Miembro: <strong id="lbl-cuota-miembro" class="text-sky-400">RD$ 3,000</strong>/mes
+            </span>
+          </div>
+        </div>
+
+        <form id="quota-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">CHOFER *</label>
+            <select id="q-chofer" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"></select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">AÑO</label>
+            <input type="number" id="q-year" inputmode="numeric" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">FECHA PAGO</label>
+            <input type="date" id="q-date" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">MONTO RD$ *</label>
+            <input type="text" id="q-amount" inputmode="decimal" placeholder="0.00" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white" />
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition">
+              Abonar Pago
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Estado de Cuenta Anual por Chofer -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <h3 class="font-bold text-sm text-white">Estado Anual de Colaboradores y Miembros</h3>
+          <div class="flex items-center gap-2">
+            <select id="q-filter-cat" onchange="renderQuotasTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white">
+              <option value="ALL">Todas las categorías</option>
+              <option value="Colaborador">Colaboradores (Semanal)</option>
+              <option value="Miembro">Miembros (Mensual)</option>
+            </select>
+            <select id="q-filter-year" onchange="renderQuotasTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white"></select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm whitespace-nowrap">
+            <thead>
+              <tr class="bg-slate-950 text-slate-400 text-[11px] uppercase border-b border-slate-800">
+                <th class="py-3 px-3">Chofer</th>
+                <th class="py-3 px-3">Categoría</th>
+                <th class="py-3 px-3 text-right">Total Pagado Año</th>
+                <th class="py-3 px-3">Cobertura Alcanzada</th>
+                <th class="py-3 px-3 text-right">Saldo al Día de Hoy</th>
+                <th class="py-3 px-3 text-right">Restante del Año</th>
+              </tr>
+            </thead>
+            <tbody id="quotas-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- PESTAÑA 3: PANEL DE ADMINISTRACIÓN (PROTEGIDO)            -->
+    <!-- ========================================================= -->
+    <main id="tab-admin" class="hidden flex-1 p-3 sm:p-5 space-y-5">
+
+      <!-- 3.1 Parámetros Globales -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+        <h2 class="font-bold text-base text-white mb-3 flex items-center gap-2">
+          <i data-lucide="sliders" class="w-5 h-5 text-amber-400"></i>
+          <span>Parámetros Globales del Sistema</span>
+        </h2>
+        <form id="settings-form" class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tasa Pago Chofer</label>
+            <input type="text" id="set-base-rate" inputmode="decimal" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Alerta Amarilla (± Tasa)</label>
+            <input type="text" id="set-warn-diff" inputmode="decimal" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Cuota Semanal Colaborador</label>
+            <input type="text" id="set-fee-colab" inputmode="decimal" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Cuota Mensual Miembro</label>
+            <input type="text" id="set-fee-miembro" inputmode="decimal" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Clave Maestra Admin</label>
+            <input type="text" id="set-master-key" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-amber-400" />
+          </div>
+          <div class="sm:col-span-5 flex justify-end mt-1">
+            <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs transition">
+              Guardar Parámetros
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 3.2 Gestión de Fichas Fijas y Reasignación de Choferes -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Lista y Reasignación de Fichas -->
+        <section class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base text-white">Fichas Fijas y Asignación Activa</h3>
+          </div>
+
+          <!-- Crear o Reasignar Ficha -->
+          <form id="ficha-assign-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
+            <div class="sm:col-span-3">
+              <label class="block text-[10px] uppercase text-slate-400 mb-1">Ficha (Ej. F70)</label>
+              <input type="text" id="adm-ficha-code" placeholder="F70" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm font-bold text-white uppercase" />
+            </div>
+            <div class="sm:col-span-6">
+              <label class="block text-[10px] uppercase text-slate-400 mb-1">Chofer Asignado</label>
+              <select id="adm-ficha-driver" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white"></select>
+            </div>
+            <div class="sm:col-span-3 flex items-end">
+              <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-3 rounded-lg text-xs">
+                Asignar / Crear
+              </button>
+            </div>
+          </form>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-950 text-slate-400 text-[11px] uppercase border-b border-slate-800">
+                  <th class="py-2.5 px-3">Ficha</th>
+                  <th class="py-2.5 px-3">Chofer Actual</th>
+                  <th class="py-2.5 px-3">Estado</th>
+                  <th class="py-2.5 px-3 text-right">Activar/Desactivar</th>
+                </tr>
+              </thead>
+              <tbody id="adm-fichas-tbody" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Bitácora de Cambios de Fichas -->
+        <section class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col">
+          <h3 class="font-bold text-base text-white mb-3">Historial de Movimientos de Fichas</h3>
+          <div id="ficha-history-list" class="space-y-2.5 overflow-y-auto max-h-96 pr-1 text-xs"></div>
+        </section>
+      </div>
+
+      <!-- 3.3 Gestión de Usuarios y Choferes (Cédula, Rol y Categoría) -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+        <h3 class="font-bold text-base text-white">Usuarios, Choferes y Accesos (Cédula + Clave)</h3>
+
+        <form id="user-create-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <div class="sm:col-span-3">
+            <label class="block text-[10px] uppercase text-slate-400 mb-1">Nombre Completo *</label>
+            <input type="text" id="usr-name" placeholder="Ej. Dorian Morales" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] uppercase text-slate-400 mb-1">Cédula (Login) *</label>
+            <input type="text" id="usr-cedula" inputmode="numeric" placeholder="00100000000" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] uppercase text-slate-400 mb-1">Contraseña *</label>
+            <input type="text" id="usr-pass" placeholder="Clave acceso" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] uppercase text-slate-400 mb-1">Rol de Sistema</label>
+            <select id="usr-role" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white">
+              <option value="driver">Chofer (Solo Vista)</option>
+              <option value="operator">Operador / Digitador</option>
+              <option value="admin">Administrador</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] uppercase text-slate-400 mb-1">Categoría Cuota</label>
+            <select id="usr-category" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white">
+              <option value="Colaborador">Colaborador (Sem.)</option>
+              <option value="Miembro">Miembro (Men.)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-1 flex items-end">
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-2 rounded-lg text-xs">
+              Crear
+            </button>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-950 text-slate-400 text-[11px] uppercase border-b border-slate-800">
+                <th class="py-2.5 px-3">Nombre</th>
+                <th class="py-2.5 px-3">Cédula</th>
+                <th class="py-2.5 px-3">Rol</th>
+                <th class="py-2.5 px-3">Categoría</th>
+                <th class="py-2.5 px-3 text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="adm-users-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL CONFIGURACIÓN DE FIREBASE                           -->
+  <!-- ========================================================= -->
+  <div id="firebase-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-white">Conectar Proyecto de Firebase</h3>
+        <button onclick="closeFirebaseModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-400">
+        Pega aquí el objeto <code class="text-emerald-400">firebaseConfig</code> de tu consola de Firebase (Firestore Database habilitado). Se guardará en este navegador o puedes pegarlo directo en la variable <code class="text-emerald-400">DEFAULT_FIREBASE_CONFIG</code> del archivo HTML.
+      </p>
+      <textarea id="fb-config-input" rows="7" placeholder='{"apiKey": "AIza...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-emerald-300 focus:outline-none"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeFirebaseModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-bold text-slate-300">Cancelar</button>
+        <button onclick="saveFirebaseConfigFromModal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-xs font-bold text-white">Guardar y Conectar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LÓGICA DE APLICACIÓN + FIREBASE SDK                       -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc,
+      onSnapshot, query, orderBy, enableIndexedDbPersistence
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. CONFIGURACIÓN DE FIREBASE (PEGA AQUÍ TUS CREDENCIALES DE FIREBASE)
+    // =========================================================================
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    // Estado global en memoria
+    let db = null;
+    let useFirebase = false;
+    let currentUser = null;
+    let adminElevated = false;
+
+    let appSettings = {
+      baseRate: 50,
+      warnDiff: 1.5,
+      feeColaborador: 1000,
+      feeMiembro: 3000,
+      masterKey: "2026ADMIN"
+    };
+
+    let usersList = [];
+    let fichasList = [];
+    let fichaHistory = [];
+    let tripsList = [];
+    let quotasList = [];
+
+    // =========================================================================
+    // GENERACIÓN DINÁMICA DE ICONO PWA PARA IPHONE / ANDROID / ESCRITORIO
+    // =========================================================================
+    function generateAppIcons() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      // Fondo oscuro redondeado
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 512, 512, 110);
+      ctx.fill();
+
+      // Borde esmeralda
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 22;
+      ctx.beginPath();
+      ctx.roundRect(24, 24, 464, 464, 92);
+      ctx.stroke();
+
+      // Texto C$
+      ctx.fillStyle = '#10b981';
+      ctx.font = '900 220px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('C$', 256, 268);
+
+      const pngUrl = canvas.toDataURL('image/png');
+      document.getElementById('apple-icon').href = pngUrl;
+
+      const manifest = {
+        name: "Colita Pro — Control de Flotilla",
+        short_name: "Colita Pro",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#090e1a",
+        theme_color: "#0f172a",
+        icons: [{ src: pngUrl, sizes: "512x512", type: "image/png" }]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      document.getElementById('manifest-link').href = URL.createObjectURL(manifestBlob);
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN DE FIREBASE O RESPALDO LOCAL
+    // =========================================================================
+    function getActiveFirebaseConfig() {
+      if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) {
+        return DEFAULT_FIREBASE_CONFIG;
+      }
+      const saved = localStorage.getItem('colita_fb_config');
+      if (saved) {
+        try { return JSON.parse(saved); } catch (e) {}
+      }
+      return null;
+    }
+
+    async function initDatabase() {
+      const fbConfig = getActiveFirebaseConfig();
+      if (fbConfig && fbConfig.apiKey && fbConfig.projectId) {
+        try {
+          const app = initializeApp(fbConfig);
+          db = getFirestore(app);
+          try {
+            await enableIndexedDbPersistence(db);
+          } catch (err) {
+            console.warn("Persistencia offline:", err.code);
+          }
+          useFirebase = true;
+          document.getElementById('firebase-setup-banner').classList.add('hidden');
+          setupFirestoreListeners();
+          return;
+        } catch (error) {
+          console.error("Error conectando Firebase:", error);
+          showToast("Error en credenciales Firebase. Usando modo local.", "error");
+        }
+      }
+
+      // Modo Local si aún no pegan las credenciales
+      useFirebase = false;
+      document.getElementById('firebase-setup-banner').classList.remove('hidden');
+      loadLocalStorageData();
+    }
+
+    function setupFirestoreListeners() {
+      // 1. Settings
+      onSnapshot(doc(db, "colita_config", "global"), (snap) => {
+        if (snap.exists()) {
+          appSettings = { ...appSettings, ...snap.data() };
+        } else {
+          setDoc(doc(db, "colita_config", "global"), appSettings);
+        }
+        applySettingsToUI();
+      });
+
+      // 2. Usuarios
+      onSnapshot(collection(db, "colita_usuarios"), (snap) => {
+        usersList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (usersList.length === 0) {
+          seedDefaultAdminFirestore();
+        }
+        refreshAllViews();
+      });
+
+      // 3. Fichas
+      onSnapshot(collection(db, "colita_fichas"), (snap) => {
+        fichasList = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
+        refreshAllViews();
+      });
+
+      // 4. Historial de Fichas
+      onSnapshot(query(collection(db, "colita_fichas_historial"), orderBy("timestamp", "desc")), (snap) => {
+        fichaHistory = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderFichaHistory();
+      });
+
+      // 5. Viajes
+      onSnapshot(query(collection(db, "colita_viajes"), orderBy("createdAt", "desc")), (snap) => {
+        tripsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        refreshAllViews();
+      });
+
+      // 6. Cuotas
+      onSnapshot(query(collection(db, "colita_cuotas"), orderBy("date", "desc")), (snap) => {
+        quotasList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        refreshAllViews();
+      });
+    }
+
+    async function seedDefaultAdminFirestore() {
+      const defaultAdmin = {
+        cedula: "00000000000",
+        password: "admin123",
+        name: "Administrador Principal",
+        role: "admin",
+        category: "Miembro"
+      };
+      await setDoc(doc(db, "colita_usuarios", defaultAdmin.cedula), defaultAdmin);
+    }
+
+    function loadLocalStorageData() {
+      appSettings = JSON.parse(localStorage.getItem('colita_settings')) || appSettings;
+      usersList = JSON.parse(localStorage.getItem('colita_users')) || [
+        { id: "00000000000", cedula: "00000000000", password: "admin123", name: "Administrador Principal", role: "admin", category: "Miembro" }
+      ];
+      fichasList = JSON.parse(localStorage.getItem('colita_fichas')) || [];
+      fichaHistory = JSON.parse(localStorage.getItem('colita_ficha_history')) || [];
+      tripsList = JSON.parse(localStorage.getItem('colita_trips')) || [];
+      quotasList = JSON.parse(localStorage.getItem('colita_quotas')) || [];
+      applySettingsToUI();
+      refreshAllViews();
+    }
+
+    function saveLocalState() {
+      if (useFirebase) return;
+      localStorage.setItem('colita_settings', JSON.stringify(appSettings));
+      localStorage.setItem('colita_users', JSON.stringify(usersList));
+      localStorage.setItem('colita_fichas', JSON.stringify(fichasList));
+      localStorage.setItem('colita_ficha_history', JSON.stringify(fichaHistory));
+      localStorage.setItem('colita_trips', JSON.stringify(tripsList));
+      localStorage.setItem('colita_quotas', JSON.stringify(quotasList));
+      refreshAllViews();
+    }
+
+    // =========================================================================
+    // LOGIN Y CONTROL DE ROLES
+    // =========================================================================
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cedula = document.getElementById('login-cedula').value.replace(/\D/g, '').trim();
+      const pass = document.getElementById('login-pass').value.trim();
+
+      const found = usersList.find(u => u.cedula === cedula && u.password === pass);
+      if (!found) {
+        showToast("Cédula o contraseña incorrecta.", "error");
+        return;
+      }
+
+      currentUser = found;
+      adminElevated = (found.role === 'admin');
+      localStorage.setItem('colita_session_cedula', found.cedula);
+      enterApp();
+    });
+
+    function checkSavedSession() {
+      const savedCedula = localStorage.getItem('colita_session_cedula');
+      if (savedCedula && usersList.length > 0) {
+        const found = usersList.find(u => u.cedula === savedCedula);
+        if (found) {
+          currentUser = found;
+          adminElevated = (found.role === 'admin');
+          enterApp();
+        }
+      }
+    }
+
+    function enterApp() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      const roleLabel = adminElevated ? 'Admin' : (currentUser.role === 'operator' ? 'Operador' : 'Chofer');
+      document.getElementById('user-badge').textContent = `${currentUser.name} (${roleLabel})`;
+
+      // Si es Chofer (Usuario de Vistas)
+      if (currentUser.role === 'driver' && !adminElevated) {
+        document.getElementById('main-nav').classList.add('hidden');
+        document.getElementById('tab-registro').classList.add('hidden');
+        document.getElementById('tab-cuotas').classList.add('hidden');
+        document.getElementById('tab-admin').classList.add('hidden');
+        document.getElementById('driver-readonly-view').classList.remove('hidden');
+        document.getElementById('btn-unlock-admin').classList.remove('hidden');
+
+        const today = getTodayISO();
+        const firstDayMonth = today.slice(0, 8) + '01';
+        document.getElementById('drv-date-from').value = firstDayMonth;
+        document.getElementById('drv-date-to').value = today;
+        renderDriverView();
+        return;
+      }
+
+      // Si es Operador o Admin
+      document.getElementById('driver-readonly-view').classList.add('hidden');
+      document.getElementById('main-nav').classList.remove('hidden');
+
+      if (adminElevated) {
+        document.getElementById('nav-admin-btn').classList.remove('hidden');
+        document.getElementById('btn-unlock-admin').classList.add('hidden');
+        document.getElementById('th-admin-actions').classList.remove('hidden');
+      } else {
+        document.getElementById('nav-admin-btn').classList.add('hidden');
+        document.getElementById('btn-unlock-admin').classList.remove('hidden');
+        document.getElementById('th-admin-actions').classList.add('hidden');
+      }
+
+      switchTab('tab-registro');
+      refreshAllViews();
+    }
+
+    window.logout = function() {
+      currentUser = null;
+      adminElevated = false;
+      localStorage.removeItem('colita_session_cedula');
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-pass').value = '';
+    };
+
+    window.promptAdminMasterKey = function() {
+      const key = prompt("Ingresa la Clave Maestra de Administrador:");
+      if (!key) return;
+      if (key.trim() === appSettings.masterKey) {
+        adminElevated = true;
+        showToast("Privilegios de Administrador activados.", "success");
+        enterApp();
+      } else {
+        showToast("Clave maestra incorrecta.", "error");
+      }
+    };
+
+    window.switchTab = function(tabId) {
+      ['tab-registro', 'tab-cuotas', 'tab-admin'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.classList.add('bg-emerald-600', 'text-white');
+          btn.classList.remove('text-slate-400', 'hover:text-white', 'hover:bg-slate-800');
+        } else {
+          btn.classList.remove('bg-emerald-600', 'text-white');
+          btn.classList.add('text-slate-400', 'hover:text-white', 'hover:bg-slate-800');
+        }
+      });
+    };
+
+    // =========================================================================
+    // BUSCADOR RÁPIDO DE FICHA + CHOFER ACTIVO
+    // =========================================================================
+    window.openFichaDropdown = function() {
+      filterFichaDropdown();
+      document.getElementById('ficha-dropdown').classList.remove('hidden');
+    };
+
+    window.filterFichaDropdown = function() {
+      const term = document.getElementById('f-ficha-search').value.trim().toLowerCase();
+      const dropdown = document.getElementById('ficha-dropdown');
+      const activeFichas = fichasList.filter(f => f.active);
+
+      const matches = activeFichas.filter(f =>
+        f.code.toLowerCase().includes(term) ||
+        f.code.toLowerCase().replace(/^f/, '').includes(term) ||
+        f.driverName.toLowerCase().includes(term)
+      );
+
+      if (matches.length === 0) {
+        dropdown.innerHTML = `<div class="p-3 text-xs text-slate-400">No hay fichas activas que coincidan con "${term}".</div>`;
+      } else {
+        dropdown.innerHTML = matches.map(f => `
+          <button type="button" onclick="selectFicha('${f.code}')" class="w-full text-left px-3.5 py-2.5 hover:bg-slate-800 flex items-center justify-between transition">
+            <div>
+              <span class="font-black text-emerald-400 mr-2">${f.code}</span>
+              <span class="font-semibold text-white text-sm">${f.driverName}</span>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">${f.driverCategory || 'Chofer'}</span>
+          </button>
+        `).join('');
+      }
+      dropdown.classList.remove('hidden');
+    };
+
+    window.selectFicha = function(code) {
+      const ficha = fichasList.find(f => f.code === code && f.active);
+      if (!ficha) return;
+
+      document.getElementById('f-ficha-code').value = ficha.code;
+      document.getElementById('f-chofer-name').value = ficha.driverName;
+      document.getElementById('f-chofer-cedula').value = ficha.driverCedula || '';
+      document.getElementById('f-ficha-search').value = `${ficha.code} — ${ficha.driverName}`;
+      document.getElementById('ficha-dropdown').classList.add('hidden');
+      document.getElementById('ficha-error').classList.add('hidden');
+      document.getElementById('btn-clear-ficha').classList.remove('hidden');
+
+      // Pasar foco directo a Monto RD$ para fluidez en móvil y PC
+      document.getElementById('f-montord').focus();
+    };
+
+    window.clearSelectedFicha = function() {
+      document.getElementById('f-ficha-code').value = '';
+      document.getElementById('f-chofer-name').value = '';
+      document.getElementById('f-chofer-cedula').value = '';
+      document.getElementById('f-ficha-search').value = '';
+      document.getElementById('btn-clear-ficha').classList.add('hidden');
+      document.getElementById('f-ficha-search').focus();
+    };
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#f-ficha-search') && !e.target.closest('#ficha-dropdown')) {
+        document.getElementById('ficha-dropdown').classList.add('hidden');
+      }
+    });
+
+    // =========================================================================
+    // CÁLCULOS AUTOMÁTICOS (*TASA, *MONTOPAGADORD, *COLITA) Y ANTI-ERRORES
+    // =========================================================================
+    function getHistoricalAverageRate() {
+      const validRates = tripsList
+        .slice(0, 30)
+        .map(t => Number(t.tasa))
+        .filter(r => r > appSettings.baseRate && r < 100);
+      if (validRates.length === 0) return null;
+      const sum = validRates.reduce((a, b) => a + b, 0);
+      return sum / validRates.length;
+    }
+
+    window.recalculateTripForm = function() {
+      const rd = parseFloat(document.getElementById('f-montord').value.replace(',', '.')) || 0;
+      const us = parseFloat(document.getElementById('f-montous').value.replace(',', '.')) || 0;
+      const baseRate = Number(appSettings.baseRate) || 50;
+
+      const tasa = us > 0 ? (rd / us) : 0;
+      const pagado = us * baseRate;
+      const colita = rd - pagado;
+
+      document.getElementById('calc-tasa').textContent = tasa.toFixed(2);
+      document.getElementById('calc-pagado').textContent = `RD$ ${formatNum(pagado)}`;
+      document.getElementById('calc-colita').textContent = `RD$ ${formatNum(colita)}`;
+
+      const alertBox = document.getElementById('rate-alert-box');
+      const alertTitle = document.getElementById('rate-alert-title');
+      const alertMsg = document.getElementById('rate-alert-msg');
+      const saveBtn = document.getElementById('btn-save-trip');
+
+      alertBox.classList.add('hidden');
+      saveBtn.disabled = false;
+
+      if (rd > 0 && us > 0) {
+        // 1. Bloqueo Rojo: Tasa menor a baseRate (colita negativa) o absurda (> 95)
+        if (tasa < baseRate) {
+          alertBox.className = "rounded-xl p-3 text-xs flex items-start gap-2.5 border bg-rose-950/70 border-rose-500/50 text-rose-200";
+          alertTitle.textContent = `Error Bloqueante: Tasa (${tasa.toFixed(2)}) menor a ${baseRate}`;
+          alertMsg.textContent = "La colita daría negativa. Revisa si invertiste los montos de pesos y dólares o si falta un cero.";
+          alertBox.classList.remove('hidden');
+          saveBtn.disabled = true;
+          return;
+        }
+
+        if (tasa > 95) {
+          alertBox.className = "rounded-xl p-3 text-xs flex items-start gap-2.5 border bg-rose-950/70 border-rose-500/50 text-rose-200";
+          alertTitle.textContent = `Error Bloqueante: Tasa fuera de rango (${tasa.toFixed(2)})`;
+          alertMsg.textContent = "Parece haber un cero de más en pesos o un cero de menos en dólares.";
+          alertBox.classList.remove('hidden');
+          saveBtn.disabled = true;
+          return;
+        }
+
+        // 2. Alerta Amarilla: Desviación contra el promedio histórico
+        const histAvg = getHistoricalAverageRate();
+        if (histAvg && Math.abs(tasa - histAvg) >= Number(appSettings.warnDiff)) {
+          alertBox.className = "rounded-xl p-3 text-xs flex items-start gap-2.5 border bg-amber-950/70 border-amber-500/50 text-amber-200";
+          alertTitle.textContent = `Aviso: Tasa (${tasa.toFixed(2)}) distinta al promedio reciente (${histAvg.toFixed(2)})`;
+          alertMsg.textContent = "Verifica si cambió la tasa del hotel en este momento o si hay un error al digitar. Si es correcta, puedes guardar.";
+          alertBox.classList.remove('hidden');
+        }
+      }
+    };
+
+    window.checkDuplicateReceipt = function() {
+      const rec = document.getElementById('f-recibo').value.trim().toLowerCase();
+      const fecha = document.getElementById('f-fecha').value;
+      const warn = document.getElementById('recibo-warning');
+      if (!rec) {
+        warn.classList.add('hidden');
+        return;
+      }
+      const dup = tripsList.some(t => t.fecha === fecha && (t.recibo || '').toLowerCase() === rec);
+      warn.classList.toggle('hidden', !dup);
+    };
+
+    window.setTipo = function(tipo) {
+      document.getElementById('f-tipo').value = tipo;
+      const btnReg = document.getElementById('btn-tipo-regular');
+      const btnGer = document.getElementById('btn-tipo-gerencia');
+
+      if (tipo === 'Regular') {
+        btnReg.className = "py-2 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow";
+        btnGer.className = "py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white";
+      } else {
+        btnGer.className = "py-2 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950 shadow";
+        btnReg.className = "py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white";
+      }
+    };
+
+    // Atajos de teclado en PC (Teclas R / G y navegación rápida con Enter)
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+        if (e.key.toLowerCase() === 'r') setTipo('Regular');
+        if (e.key.toLowerCase() === 'g') setTipo('Gerencia');
+      }
+    });
+
+    ['f-fecha', 'f-recibo', 'f-montord', 'f-montous', 'f-comentario'].forEach((id, idx, arr) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && id !== 'f-comentario') {
+          e.preventDefault();
+          if (id === 'f-recibo') document.getElementById('f-ficha-search').focus();
+          else if (id === 'f-montord') document.getElementById('f-montous').focus();
+          else if (id === 'f-montous') document.getElementById('trip-form').requestSubmit();
+        }
+      });
+    });
+
+    // Guardar Viaje
+    document.getElementById('trip-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fichaCode = document.getElementById('f-ficha-code').value;
+      const choferName = document.getElementById('f-chofer-name').value;
+      const choferCedula = document.getElementById('f-chofer-cedula').value;
+
+      if (!fichaCode || !choferName) {
+        document.getElementById('ficha-error').classList.remove('hidden');
+        document.getElementById('f-ficha-search').focus();
+        return;
+      }
+
+      const fecha = document.getElementById('f-fecha').value;
+      const recibo = document.getElementById('f-recibo').value.trim();
+      const montord = parseFloat(document.getElementById('f-montord').value.replace(',', '.')) || 0;
+      const montous = parseFloat(document.getElementById('f-montous').value.replace(',', '.')) || 0;
+      const tipo = document.getElementById('f-tipo').value;
+      const comentario = document.getElementById('f-comentario').value.trim();
+
+      if (montord <= 0 || montous <= 0) {
+        showToast("Ingresa montos válidos en RD$ y US$.", "error");
+        return;
+      }
+
+      const baseRate = Number(appSettings.baseRate) || 50;
+      const tasa = Number((montord / montous).toFixed(4));
+      const montopagadord = Number((montous * baseRate).toFixed(2));
+      const colita = Number((montord - montopagadord).toFixed(2));
+
+      const newTrip = {
+        fecha,
+        recibo,
+        ficha: fichaCode,
+        montord,
+        montous,
+        tasa,
+        tipo,
+        chofer: choferName,
+        choferCedula,
+        montopagadord,
+        colita,
+        comentario,
+        createdBy: currentUser.cedula,
+        createdAt: new Date().toISOString()
+      };
+
+      if (useFirebase) {
+        await addDoc(collection(db, "colita_viajes"), newTrip);
+      } else {
+        newTrip.id = 'trip_' + Date.now();
+        tripsList.unshift(newTrip);
+        saveLocalState();
+      }
+
+      // Limpieza inteligente (mantiene fecha intacta para seguir digitando rápido)
+      document.getElementById('f-recibo').value = '';
+      document.getElementById('f-montord').value = '';
+      document.getElementById('f-montous').value = '';
+      document.getElementById('f-comentario').value = '';
+      document.getElementById('recibo-warning').classList.add('hidden');
+      clearSelectedFicha();
+      recalculateTripForm();
+      showToast(`Viaje guardado (${fichaCode} — Colita RD$ ${formatNum(colita)})`, "success");
+    });
+
+    window.deleteTrip = async function(id) {
+      if (!adminElevated) return;
+      if (!confirm("¿Seguro que deseas eliminar este registro?")) return;
+      if (useFirebase) {
+        await deleteDoc(doc(db, "colita_viajes", id));
+      } else {
+        tripsList = tripsList.filter(t => t.id !== id);
+        saveLocalState();
+      }
+      showToast("Registro eliminado.", "success");
+    };
+
+    // =========================================================================
+    // RENDERIZADO DE TABLA GENERAL Y EXPORTACIONES
+    // =========================================================================
+    function getFilteredTrips() {
+      const from = document.getElementById('filter-from').value;
+      const to = document.getElementById('filter-to').value;
+      const tipo = document.getElementById('filter-tipo').value;
+      const search = document.getElementById('filter-search').value.trim().toLowerCase();
+
+      return tripsList.filter(t => {
+        if (from && t.fecha < from) return false;
+        if (to && t.fecha > to) return false;
+        if (tipo !== 'ALL' && t.tipo !== tipo) return false;
+        if (search) {
+          const match = (t.ficha || '').toLowerCase().includes(search) ||
+                        (t.chofer || '').toLowerCase().includes(search) ||
+                        (t.recibo || '').toLowerCase().includes(search);
+          if (!match) return false;
+        }
+        return true;
+      });
+    }
+
+    window.renderTripsTable = function() {
+      const list = getFilteredTrips();
+      const tbody = document.getElementById('trips-tbody');
+
+      let totRD = 0, totUS = 0, totPaid = 0, totColita = 0, regCount = 0, gerCount = 0;
+
+      tbody.innerHTML = list.map(t => {
+        totRD += Number(t.montord) || 0;
+        totUS += Number(t.montous) || 0;
+        totPaid += Number(t.montopagadord) || 0;
+        totColita += Number(t.colita) || 0;
+        if (t.tipo === 'Gerencia') gerCount++; else regCount++;
+
+        const badgeClass = t.tipo === 'Gerencia'
+          ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+          : 'bg-slate-800 text-slate-300 border-slate-700';
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-300">${t.fecha}</td>
+            <td class="py-2.5 px-3 text-slate-300">${t.recibo || '—'}</td>
+            <td class="py-2.5 px-3 font-black text-emerald-400">${t.ficha}</td>
+            <td class="py-2.5 px-3 text-right font-mono">${formatNum(t.montord)}</td>
+            <td class="py-2.5 px-3 text-right font-mono">${Number(t.montous).toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-slate-300">${Number(t.tasa).toFixed(2)}</td>
+            <td class="py-2.5 px-3"><span class="text-[11px] px-2 py-0.5 rounded border ${badgeClass}">${t.tipo}</span></td>
+            <td class="py-2.5 px-3 font-medium text-white">${t.chofer}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-sky-400 font-semibold">${formatNum(t.montopagadord)}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-emerald-400 font-bold">${formatNum(t.colita)}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-400 max-w-[180px] truncate" title="${t.comentario || ''}">${t.comentario || ''}</td>
+            ${adminElevated ? `
+              <td class="py-2.5 px-3 text-center">
+                <button onclick="deleteTrip('${t.id}')" class="text-rose-400 hover:text-rose-300 p-1" title="Eliminar">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </td>
+            ` : ''}
+          </tr>
+        `;
+      }).join('');
+
+      const avgRate = totUS > 0 ? (totRD / totUS) : 0;
+      document.getElementById('sum-rd').textContent = `RD$ ${formatNum(totRD)}`;
+      document.getElementById('sum-us').textContent = `US$ ${totUS.toFixed(2)}`;
+      document.getElementById('sum-paid').textContent = `RD$ ${formatNum(totPaid)}`;
+      document.getElementById('sum-colita').textContent = `RD$ ${formatNum(totColita)}`;
+      document.getElementById('sum-count').textContent = `${list.length} servicios`;
+      document.getElementById('sum-avg-rate').textContent = `Tasa prom: ${avgRate.toFixed(2)}`;
+      document.getElementById('sum-reg-count').textContent = regCount;
+      document.getElementById('sum-ger-count').textContent = gerCount;
+
+      lucide.createIcons();
+    };
+
+    window.exportCSV = function() {
+      const list = getFilteredTrips();
+      if (list.length === 0) {
+        showToast("No hay registros para exportar en este filtro.", "error");
+        return;
+      }
+
+      const headers = [
+        "FECHA", "NO.RECIBO", "FICHA", "MONTORD", "MONTOUS",
+        "*TASA", "TIPO", "NOMBRE DEL CHOFER", "*MONTOPAGADORD", "*COLITA", "COMENTARIO"
+      ];
+
+      const rows = list.map(t => [
+        t.fecha,
+        `"${(t.recibo || '').replace(/"/g, '""')}"`,
+        t.ficha,
+        t.montord,
+        t.montous,
+        Number(t.tasa).toFixed(2),
+        t.tipo,
+        `"${(t.chofer || '').replace(/"/g, '""')}"`,
+        t.montopagadord,
+        t.colita,
+        `"${(t.comentario || '').replace(/"/g, '""')}"`
+      ].join(','));
+
+      const csvContent = "﻿" + [headers.join(','), ...rows].join('
+');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Informe_Colita_${getTodayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    window.copyWhatsAppSummary = function() {
+      const list = getFilteredTrips();
+      if (list.length === 0) {
+        showToast("No hay datos para copiar.", "error");
+        return;
+      }
+
+      let totRD = 0, totUS = 0, totPaid = 0, totColita = 0;
+      const lines = list.map(t => {
+        totRD += Number(t.montord) || 0;
+        totUS += Number(t.montous) || 0;
+        totPaid += Number(t.montopagadord) || 0;
+        totColita += Number(t.colita) || 0;
+        const recTxt = t.recibo ? ` (#${t.recibo})` : '';
+        return `• *${t.ficha}* ${t.chofer}${recTxt}: US$${Number(t.montous).toFixed(0)} / RD$${formatNum(t.montord)} → Colita: *RD$${formatNum(t.colita)}*`;
+      });
+
+      const from = document.getElementById('filter-from').value;
+      const to = document.getElementById('filter-to').value;
+      const header = `📊 *INFORME DE COLITA* (${from === to ? from : `${from} al ${to}`})
+
+`;
+      const footer = `
+
+💰 *TOTALES:*
+• Cobrado US$: US$ ${totUS.toFixed(2)}
+• Cobrado RD$: RD$ ${formatNum(totRD)}
+• Pago Choferes: RD$ ${formatNum(totPaid)}
+• *TOTAL COLITA: RD$ ${formatNum(totColita)}*`;
+
+      navigator.clipboard.writeText(header + lines.join('
+') + footer).then(() => {
+        showToast("Resumen copiado listo para pegar en WhatsApp.", "success");
+      });
+    };
+
+    // =========================================================================
+    // VISTA PERSONAL DEL CHOFER (USUARIO DE VISTAS — SOLO LECTURA)
+    // =========================================================================
+    window.renderDriverView = function() {
+      if (!currentUser) return;
+      document.getElementById('drv-welcome-name').textContent = `Hola, ${currentUser.name}`;
+      document.getElementById('drv-category-info').textContent = `Cédula: ${currentUser.cedula} • Categoría: ${currentUser.category || 'Colaborador'}`;
+
+      const from = document.getElementById('drv-date-from').value;
+      const to = document.getElementById('drv-date-to').value;
+
+      const myTrips = tripsList.filter(t => {
+        const isMine = (t.choferCedula && t.choferCedula === currentUser.cedula) ||
+                       (t.chofer && t.chofer.toLowerCase() === currentUser.name.toLowerCase());
+        if (!isMine) return false;
+        if (from && t.fecha < from) return false;
+        if (to && t.fecha > to) return false;
+        return true;
+      });
+
+      let totPay = 0;
+      document.getElementById('drv-trips-tbody').innerHTML = myTrips.map(t => {
+        totPay += Number(t.montopagadord) || 0;
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2.5 px-3 font-mono text-xs">${t.fecha}</td>
+            <td class="py-2.5 px-3">${t.recibo || '—'}</td>
+            <td class="py-2.5 px-3 font-bold text-emerald-400">${t.ficha}</td>
+            <td class="py-2.5 px-3 text-xs">${t.tipo}</td>
+            <td class="py-2.5 px-3 text-right font-mono">US$ ${Number(t.montous).toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">RD$ ${formatNum(t.montopagadord)}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-400">${t.comentario || ''}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('drv-stat-count').textContent = myTrips.length;
+      document.getElementById('drv-stat-pay').textContent = `RD$ ${formatNum(totPay)}`;
+
+      // Estado de Cuota Personal del Año Actual
+      const currentYear = new Date().getFullYear();
+      const qStatus = calculateDriverQuotaStatus(currentUser, currentYear);
+      document.getElementById('drv-quota-status').textContent = qStatus.coverageText;
+      document.getElementById('drv-quota-detail').textContent = qStatus.balanceText;
+    };
+
+    // =========================================================================
+    // MÓDULO DE CONTROL DE CUOTAS (SEMANALES Y MENSUALES)
+    // =========================================================================
+    function getISOWeekNumber(d) {
+      const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dayNum = date.getUTCDay() || 7;
+      date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+      return Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function calculateDriverQuotaStatus(driver, year) {
+      const isMember = driver.category === 'Miembro';
+      const unitFee = isMember ? Number(appSettings.feeMiembro) : Number(appSettings.feeColaborador);
+      const totalPeriods = isMember ? 12 : 52;
+      const periodLabel = isMember ? 'Mes' : 'Semana';
+
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      let elapsedPeriods = totalPeriods;
+      if (year === currentYear) {
+        elapsedPeriods = isMember ? (now.getMonth() + 1) : getISOWeekNumber(now);
+      } else if (year > currentYear) {
+        elapsedPeriods = 0;
+      }
+
+      const paidTotal = quotasList
+        .filter(q => q.driverCedula === driver.cedula && Number(q.year) === Number(year))
+        .reduce((sum, q) => sum + (Number(q.amount) || 0), 0);
+
+      const coveredPeriods = unitFee > 0 ? Math.floor(paidTotal / unitFee) : 0;
+      const remainder = unitFee > 0 ? (paidTotal % unitFee) : 0;
+
+      const expectedToDate = elapsedPeriods * unitFee;
+      const diffToDate = paidTotal - expectedToDate; // Positivo = adelantado, Negativo = atrasado
+      const annualTotal = totalPeriods * unitFee;
+      const remainingYear = Math.max(0, annualTotal - paidTotal);
+
+      let coverageText = `Hasta ${periodLabel} ${coveredPeriods} de ${totalPeriods}`;
+      if (remainder > 0) {
+        coverageText += ` (+RD$ ${formatNum(remainder)})`;
+      }
+
+      let balanceText = '';
+      if (diffToDate >= 0) {
+        balanceText = diffToDate > 0
+          ? `Adelantado por RD$ ${formatNum(diffToDate)}`
+          : `Al día hasta hoy`;
+      } else {
+        balanceText = `Debe RD$ ${formatNum(Math.abs(diffToDate))} al día de hoy`;
+      }
+
+      return {
+        paidTotal,
+        coverageText,
+        diffToDate,
+        balanceText,
+        remainingYear
+      };
+    }
+
+    document.getElementById('quota-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const cedula = document.getElementById('q-chofer').value;
+      const driver = usersList.find(u => u.cedula === cedula);
+      if (!driver) return;
+
+      const year = Number(document.getElementById('q-year').value);
+      const date = document.getElementById('q-date').value;
+      const amount = parseFloat(document.getElementById('q-amount').value.replace(',', '.')) || 0;
+
+      if (amount <= 0) {
+        showToast("Ingresa un monto válido.", "error");
+        return;
+      }
+
+      const payment = {
+        driverCedula: driver.cedula,
+        driverName: driver.name,
+        category: driver.category || 'Colaborador',
+        year,
+        date,
+        amount,
+        createdBy: currentUser.cedula
+      };
+
+      if (useFirebase) {
+        await addDoc(collection(db, "colita_cuotas"), payment);
+      } else {
+        payment.id = 'q_' + Date.now();
+        quotasList.unshift(payment);
+        saveLocalState();
+      }
+
+      document.getElementById('q-amount').value = '';
+      showToast(`Abono de RD$ ${formatNum(amount)} registrado a ${driver.name}.`, "success");
+    });
+
+    window.renderQuotasTable = function() {
+      const catFilter = document.getElementById('q-filter-cat').value;
+      const year = Number(document.getElementById('q-filter-year').value) || new Date().getFullYear();
+
+      const drivers = usersList.filter(u => {
+        if (catFilter !== 'ALL' && (u.category || 'Colaborador') !== catFilter) return false;
+        return true;
+      });
+
+      document.getElementById('quotas-tbody').innerHTML = drivers.map(d => {
+        const st = calculateDriverQuotaStatus(d, year);
+        const statusColor = st.diffToDate >= 0 ? 'text-emerald-400' : 'text-rose-400';
+
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2.5 px-3 font-semibold text-white">${d.name}</td>
+            <td class="py-2.5 px-3 text-xs">${d.category || 'Colaborador'}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold text-white">RD$ ${formatNum(st.paidTotal)}</td>
+            <td class="py-2.5 px-3 text-xs text-sky-300 font-medium">${st.coverageText}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-xs font-bold ${statusColor}">${st.balanceText}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-xs text-slate-400">RD$ ${formatNum(st.remainingYear)}</td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    // =========================================================================
+    // PANEL DE ADMINISTRACIÓN (FICHAS FIJAS, HISTORIAL, USUARIOS, PARÁMETROS)
+    // =========================================================================
+    document.getElementById('settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      appSettings = {
+        baseRate: parseFloat(document.getElementById('set-base-rate').value) || 50,
+        warnDiff: parseFloat(document.getElementById('set-warn-diff').value) || 1.5,
+        feeColaborador: parseFloat(document.getElementById('set-fee-colab').value) || 1000,
+        feeMiembro: parseFloat(document.getElementById('set-fee-miembro').value) || 3000,
+        masterKey: document.getElementById('set-master-key').value.trim() || "2026ADMIN"
+      };
+
+      if (useFirebase) {
+        await setDoc(doc(db, "colita_config", "global"), appSettings);
+      } else {
+        saveLocalState();
+      }
+      applySettingsToUI();
+      showToast("Parámetros actualizados.", "success");
+    });
+
+    function applySettingsToUI() {
+      document.getElementById('base-rate-pill').textContent = `Liquidación Chofer: ${Number(appSettings.baseRate).toFixed(2)}`;
+      document.getElementById('lbl-cuota-colab').textContent = `RD$ ${formatNum(appSettings.feeColaborador)}`;
+      document.getElementById('lbl-cuota-miembro').textContent = `RD$ ${formatNum(appSettings.feeMiembro)}`;
+
+      document.getElementById('set-base-rate').value = appSettings.baseRate;
+      document.getElementById('set-warn-diff').value = appSettings.warnDiff;
+      document.getElementById('set-fee-colab').value = appSettings.feeColaborador;
+      document.getElementById('set-fee-miembro').value = appSettings.feeMiembro;
+      document.getElementById('set-master-key').value = appSettings.masterKey;
+    }
+
+    // Asignar o Reasignar Ficha Fija con Bitácora Histórica
+    document.getElementById('ficha-assign-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      let code = document.getElementById('adm-ficha-code').value.trim().toUpperCase();
+      if (/^\d+$/.test(code)) code = 'F' + code; // Si ponen 70, lo normaliza a F70
+
+      const driverCedula = document.getElementById('adm-ficha-driver').value;
+      const driver = usersList.find(u => u.cedula === driverCedula);
+      if (!driver) return;
+
+      const existing = fichasList.find(f => f.code === code);
+      const prevDriver = existing ? existing.driverName : 'Sin asignar';
+
+      const fichaData = {
+        code,
+        driverCedula: driver.cedula,
+        driverName: driver.name,
+        driverCategory: driver.category || 'Colaborador',
+        active: true,
+        updatedAt: new Date().toISOString()
+      };
+
+      const historyEntry = {
+        ficha: code,
+        fromDriver: prevDriver,
+        toDriver: driver.name,
+        date: getTodayISO(),
+        timestamp: new Date().toISOString(),
+        changedBy: currentUser.name
+      };
+
+      if (useFirebase) {
+        await setDoc(doc(db, "colita_fichas", code), fichaData);
+        await addDoc(collection(db, "colita_fichas_historial"), historyEntry);
+      } else {
+        const idx = fichasList.findIndex(f => f.code === code);
+        if (idx >= 0) fichasList[idx] = { id: code, ...fichaData };
+        else fichasList.push({ id: code, ...fichaData });
+        fichaHistory.unshift(historyEntry);
+        saveLocalState();
+      }
+
+      document.getElementById('adm-ficha-code').value = '';
+      showToast(`Ficha ${code} asignada a ${driver.name}.`, "success");
+    });
+
+    window.toggleFichaStatus = async function(code) {
+      const f = fichasList.find(item => item.code === code);
+      if (!f) return;
+      const nextState = !f.active;
+
+      if (useFirebase) {
+        await updateDoc(doc(db, "colita_fichas", code), { active: nextState });
+      } else {
+        f.active = nextState;
+        saveLocalState();
+      }
+      showToast(`Ficha ${code} ${nextState ? 'activada' : 'desactivada'}.`, "success");
+    };
+
+    function renderAdminFichas() {
+      document.getElementById('adm-fichas-tbody').innerHTML = fichasList.map(f => `
+        <tr>
+          <td class="py-2.5 px-3 font-black text-emerald-400">${f.code}</td>
+          <td class="py-2.5 px-3 text-white font-medium">${f.driverName}</td>
+          <td class="py-2.5 px-3">
+            <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold ${f.active ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">
+              ${f.active ? 'Activa' : 'Inactiva / Taller'}
+            </span>
+          </td>
+          <td class="py-2.5 px-3 text-right">
+            <button onclick="toggleFichaStatus('${f.code}')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+              ${f.active ? 'Desactivar' : 'Activar'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderFichaHistory() {
+      const container = document.getElementById('ficha-history-list');
+      if (fichaHistory.length === 0) {
+        container.innerHTML = `<p class="text-slate-500">Aún no hay movimientos registrados.</p>`;
+        return;
+      }
+      container.innerHTML = fichaHistory.map(h => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-emerald-400">${h.ficha}</span>
+            <span class="text-[11px] text-slate-500 font-mono">${h.date}</span>
+          </div>
+          <p class="text-slate-300 mt-1">
+            <span class="text-slate-500">${h.fromDriver}</span> → <strong class="text-white">${h.toDriver}</strong>
+          </p>
+        </div>
+      `).join('');
+    }
+
+    // Crear y listar usuarios/choferes
+    document.getElementById('user-create-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('usr-name').value.trim();
+      const cedula = document.getElementById('usr-cedula').value.replace(/\D/g, '').trim();
+      const password = document.getElementById('usr-pass').value.trim();
+      const role = document.getElementById('usr-role').value;
+      const category = document.getElementById('usr-category').value;
+
+      if (!name || !cedula || !password) return;
+
+      const userData = { cedula, password, name, role, category };
+
+      if (useFirebase) {
+        await setDoc(doc(db, "colita_usuarios", cedula), userData);
+      } else {
+        const idx = usersList.findIndex(u => u.cedula === cedula);
+        if (idx >= 0) usersList[idx] = { id: cedula, ...userData };
+        else usersList.push({ id: cedula, ...userData });
+        saveLocalState();
+      }
+
+      document.getElementById('user-create-form').reset();
+      showToast(`Usuario ${name} guardado correctamente.`, "success");
+    });
+
+    window.deleteUser = async function(cedula) {
+      if (cedula === currentUser.cedula) {
+        showToast("No puedes eliminar tu propio usuario activo.", "error");
+        return;
+      }
+      if (!confirm("¿Eliminar este usuario?")) return;
+      if (useFirebase) {
+        await deleteDoc(doc(db, "colita_usuarios", cedula));
+      } else {
+        usersList = usersList.filter(u => u.cedula !== cedula);
+        saveLocalState();
+      }
+      showToast("Usuario eliminado.", "success");
+    };
+
+    function renderUsersAdminAndSelects() {
+      // Tabla Admin Usuarios
+      document.getElementById('adm-users-tbody').innerHTML = usersList.map(u => {
+        const roleNames = { admin: 'Administrador', operator: 'Operador', driver: 'Chofer (Vista)' };
+        return `
+          <tr>
+            <td class="py-2.5 px-3 font-semibold text-white">${u.name}</td>
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-300">${u.cedula}</td>
+            <td class="py-2.5 px-3 text-xs">${roleNames[u.role] || u.role}</td>
+            <td class="py-2.5 px-3 text-xs">${u.category || 'Colaborador'}</td>
+            <td class="py-2.5 px-3 text-right">
+              <button onclick="deleteUser('${u.cedula}')" class="text-rose-400 hover:text-rose-300 text-xs">Eliminar</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Selects de Choferes en Admin y Cuotas
+      const optionsHtml = usersList.map(u => `<option value="${u.cedula}">${u.name} (${u.category || 'Colaborador'})</option>`).join('');
+      document.getElementById('adm-ficha-driver').innerHTML = optionsHtml;
+      document.getElementById('q-chofer').innerHTML = optionsHtml;
+    }
+
+    function refreshAllViews() {
+      renderTripsTable();
+      renderAdminFichas();
+      renderFichaHistory();
+      renderUsersAdminAndSelects();
+      renderQuotasTable();
+      if (currentUser && currentUser.role === 'driver' && !adminElevated) {
+        renderDriverView();
+      }
+    }
+
+    // =========================================================================
+    // UTILIDADES Y MODAL FIREBASE
+    // =========================================================================
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().split('T')[0];
+    }
+
+    function formatNum(n) {
+      return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    window.showToast = function(msg, type = "success") {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-950 border-rose-500 text-rose-100'
+        : 'bg-emerald-950 border-emerald-500 text-emerald-100';
+      toast.className = `border px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center justify-between gap-2 transition-all ${colors}`;
+      toast.innerHTML = `<span>${msg}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3200);
+    };
+
+    window.togglePasswordVisibility = function(inputId) {
+      const input = document.getElementById(inputId);
+      input.type = input.type === 'password' ? 'text' : 'password';
+    };
+
+    window.toggleTheme = function() {
+      document.documentElement.classList.toggle('dark');
+    };
+
+    window.openFirebaseModal = function() {
+      document.getElementById('firebase-modal').classList.remove('hidden');
+    };
+
+    window.closeFirebaseModal = function() {
+      document.getElementById('firebase-modal').classList.add('hidden');
+    };
+
+    window.saveFirebaseConfigFromModal = function() {
+      const raw = document.getElementById('fb-config-input').value.trim();
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.apiKey || !parsed.projectId) throw new Error("Faltan campos");
+        localStorage.setItem('colita_fb_config', JSON.stringify(parsed));
+        closeFirebaseModal();
+        location.reload();
+      } catch (e) {
+        showToast("JSON inválido. Asegúrate de pegar el objeto firebaseConfig en formato JSON válido.", "error");
+      }
+    };
+
+    // =========================================================================
+    // ARRANQUE INICIAL
+    // =========================================================================
+    (async function boot() {
+      generateAppIcons();
+      const today = getTodayISO();
+      const currentYear = new Date().getFullYear();
+
+      document.getElementById('f-fecha').value = today;
+      document.getElementById('filter-from').value = today;
+      document.getElementById('filter-to').value = today;
+      document.getElementById('q-date').value = today;
+      document.getElementById('q-year').value = currentYear;
+
+      const yearSel = document.getElementById('q-filter-year');
+      [currentYear - 1, currentYear, currentYear + 1].forEach(y => {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = `Año ${y}`;
+        if (y === currentYear) opt.selected = true;
+        yearSel.appendChild(opt);
+      });
+
+      await initDatabase();
+      checkSavedSession();
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
