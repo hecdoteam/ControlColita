@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#0b1324" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Colita Pro" />
-  <title>Colita Pro — Control de Colita y Cuotas</title>
+  <meta name="apple-mobile-web-app-title" content="ASOTATUR Control" />
+  <title>ASOTATUR Control — Gestión de Colita y Cuotas</title>
 
-  <!-- Icono SVG embebido (Favicon y Apple Touch Icon generado vía Canvas) -->
-  <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f172a'/><rect x='6' y='6' width='88' height='88' rx='18' fill='none' stroke='%2310b981' stroke-width='4'/><text x='50' y='63' font-family='Arial, sans-serif' font-weight='bold' font-size='44' fill='%2310b981' text-anchor='middle'>C$</text></svg>" />
+  <!-- Iconos PWA generados dinámicamente vía Canvas con diseño ASOTATUR CONTROL -->
+  <link id="favicon" rel="icon" type="image/png" href="" />
   <link id="apple-icon" rel="apple-touch-icon" href="" />
   <link id="manifest-link" rel="manifest" href="" />
 
@@ -36,7 +36,6 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <style>
-    /* Ajustes de usabilidad móvil y escritorio */
     body {
       -webkit-tap-highlight-color: transparent;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -60,42 +59,44 @@
   <!-- TOAST DE NOTIFICACIÓN RÁPIDA -->
   <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
 
-  <!-- MODAL DE CONFIGURACIÓN FIREBASE (Si aún no se han pegado credenciales) -->
+  <!-- BANNER DE CONFIGURACIÓN FIREBASE -->
   <div id="firebase-setup-banner" class="hidden bg-amber-900/90 border-b border-amber-500/40 px-4 py-2.5 text-xs text-amber-100 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2">
       <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0"></i>
-      <span><strong>Modo Demostración Local:</strong> Pega tus credenciales de Firebase en el código o configúralas aquí para sincronizar en la nube.</span>
+      <span><strong>Modo Local:</strong> Conecta tu proyecto de Firebase para sincronizar en la nube.</span>
     </div>
     <button onclick="openFirebaseModal()" class="bg-amber-500 text-slate-950 font-bold px-2.5 py-1 rounded text-xs shrink-0 hover:bg-amber-400">Conectar Firebase</button>
   </div>
 
   <!-- ========================================================= -->
-  <!-- 1. PANTALLA DE LOGIN (CÉDULA Y CONTRASEÑA)                -->
+  <!-- 1. PANTALLA DE LOGIN (CÉDULA 11 DÍGITOS + CONTRASEÑA)     -->
   <!-- ========================================================= -->
   <div id="login-screen" class="flex-1 flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
       <div class="flex flex-col items-center text-center mb-6">
-        <div class="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-3 shadow-inner">
-          <span class="text-3xl font-black text-emerald-400 tracking-tighter">C$</span>
-        </div>
-        <h1 class="text-2xl font-bold text-white">Colita Pro</h1>
-        <p class="text-slate-400 text-sm mt-1">Control de Colita, Flotilla y Cuotas</p>
+        <img id="login-logo-img" src="" alt="ASOTATUR Control" class="w-24 h-24 rounded-2xl border border-emerald-500/30 shadow-lg mb-3 object-cover bg-[#0b1324]" />
+        <h1 class="text-2xl font-bold text-white tracking-tight">ASOTATUR Control</h1>
+        <p class="text-slate-400 text-sm mt-1">Sistema de Colita, Flotilla y Cuotas</p>
       </div>
 
       <form id="login-form" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Número de Cédula</label>
+          <div class="flex justify-between items-center mb-1.5">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Cédula (11 dígitos)</label>
+            <span id="cedula-counter" class="text-[11px] font-mono text-slate-500">0 / 11</span>
+          </div>
           <div class="relative">
             <i data-lucide="id-card" class="w-5 h-5 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
             <input
               type="text"
               id="login-cedula"
               inputmode="numeric"
-              pattern="[0-9]*"
-              placeholder="Ej. 00112345678"
+              maxlength="13"
+              placeholder="001-0000000-0"
               required
               autocomplete="username"
-              class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl pl-11 pr-4 py-3.5 text-lg text-white placeholder-slate-600 focus:outline-none transition"
+              oninput="handleCedulaInput(this, 'cedula-counter')"
+              class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl pl-11 pr-4 py-3.5 text-lg font-mono text-white placeholder-slate-600 focus:outline-none transition"
             />
           </div>
         </div>
@@ -118,17 +119,13 @@
           </div>
         </div>
 
-        <button type="submit" id="btn-login" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-900/30 transition flex items-center justify-center gap-2 text-base mt-2">
+        <div id="login-lockout-msg" class="hidden bg-rose-950/80 border border-rose-500/40 text-rose-200 text-xs rounded-xl p-3 text-center font-medium"></div>
+
+        <button type="submit" id="btn-login" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-900/30 transition flex items-center justify-center gap-2 text-base mt-2">
           <span>Iniciar Sesión</span>
           <i data-lucide="arrow-right" class="w-5 h-5"></i>
         </button>
       </form>
-
-      <!-- Acceso inicial de emergencia / primera configuración -->
-      <div class="mt-6 pt-4 border-t border-slate-800/80 text-center">
-        <p class="text-xs text-slate-500">Acceso por defecto inicial (si la base está vacía):</p>
-        <p class="text-xs text-slate-400 mt-0.5 font-mono">Cédula: <span class="text-emerald-400">00000000000</span> | Clave: <span class="text-emerald-400">admin123</span></p>
-      </div>
     </div>
   </div>
 
@@ -140,25 +137,23 @@
     <!-- BARRA SUPERIOR -->
     <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center font-black text-emerald-400 text-lg">
-          C$
-        </div>
+        <img id="header-logo-img" src="" alt="Logo" class="w-9 h-9 rounded-xl border border-emerald-500/30 object-cover bg-[#0b1324]" />
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="font-bold text-white text-base leading-tight">Colita Pro</h1>
-            <span id="sync-indicator" title="Estado de sincronización" class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+            <h1 class="font-bold text-white text-base leading-tight">ASOTATUR Control</h1>
+            <span id="sync-indicator" title="Sincronizado" class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
           </div>
           <p id="user-badge" class="text-xs text-slate-400 truncate max-w-[180px] sm:max-w-xs">Cargando...</p>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2">
-        <!-- Botón Clave Maestra Admin (si es operador o quiere elevar privilegios) -->
+        <!-- Botón Clave Maestra Admin -->
         <button id="btn-unlock-admin" onclick="promptAdminMasterKey()" title="Desbloquear Panel Admin" class="hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition">
           <i data-lucide="key-round" class="w-4 h-4"></i>
         </button>
 
-        <!-- Toggle Tema Claro / Oscuro -->
+        <!-- Toggle Tema -->
         <button onclick="toggleTheme()" title="Cambiar tema" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
           <i data-lucide="sun-moon" class="w-4 h-4"></i>
         </button>
@@ -171,7 +166,7 @@
       </div>
     </header>
 
-    <!-- NAVEGACIÓN DE PESTAÑAS (Se adapta según el Rol) -->
+    <!-- NAVEGACIÓN DE PESTAÑAS -->
     <nav id="main-nav" class="bg-slate-900/70 border-b border-slate-800 px-3 py-2 flex gap-1.5 overflow-x-auto no-scrollbar">
       <button data-tab="tab-registro" onclick="switchTab('tab-registro')" class="nav-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-emerald-600 text-white">
         <i data-lucide="plus-circle" class="w-4 h-4"></i>
@@ -198,7 +193,6 @@
           <p id="drv-category-info" class="text-xs text-slate-400 mt-0.5">Categoría: —</p>
         </div>
 
-        <!-- Filtro de fecha para el chofer -->
         <div class="flex flex-wrap items-center gap-2">
           <div>
             <label class="block text-[10px] uppercase text-slate-400">Desde</label>
@@ -211,28 +205,27 @@
         </div>
       </div>
 
-      <!-- Tarjetas de Resumen Personal (Privacidad: SIN Colita ni Tasa interna) -->
+      <!-- Tarjetas de Resumen Personal (Aislamiento estricto: SIN Colita ni Tasa) -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <p class="text-xs text-slate-400 font-medium">Viajes Realizados</p>
+          <p class="text-xs text-slate-400 font-medium">Mis Viajes Realizados</p>
           <p id="drv-stat-count" class="text-2xl font-black text-white mt-1">0</p>
         </div>
         <div class="bg-slate-900 border border-emerald-500/30 rounded-2xl p-4">
           <p class="text-xs text-emerald-400 font-medium">Total a Cobrar (RD$)</p>
           <p id="drv-stat-pay" class="text-2xl font-black text-emerald-400 mt-1">RD$ 0.00</p>
         </div>
-        <div id="drv-quota-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <p class="text-xs text-slate-400 font-medium">Estado de Cuota Anual</p>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400 font-medium">Estado de Mi Cuota Anual</p>
           <p id="drv-quota-status" class="text-sm font-bold text-white mt-1">Al día</p>
           <p id="drv-quota-detail" class="text-xs text-slate-400 mt-0.5">—</p>
         </div>
       </div>
 
-      <!-- Tabla de Viajes Personales -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
           <h3 class="font-bold text-sm text-white">Mis Servicios Registrados</h3>
-          <span class="text-xs text-slate-400">Vista de solo lectura</span>
+          <span class="text-xs text-slate-400">Solo lectura</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
@@ -258,7 +251,7 @@
     <!-- ========================================================= -->
     <main id="tab-registro" class="flex-1 p-3 sm:p-5 space-y-5">
 
-      <!-- FORMULARIO RÁPIDO DE DIGITACIÓN (Híbrido Móvil / PC) -->
+      <!-- FORMULARIO RÁPIDO DE DIGITACIÓN -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
         <div class="flex items-center justify-between mb-3">
           <h2 class="font-bold text-base text-white flex items-center gap-2">
@@ -271,9 +264,8 @@
         </div>
 
         <form id="trip-form" autocomplete="off" class="space-y-3.5">
-          <!-- Fila 1: Fecha, No. Recibo/Hab, Buscador Rápido Ficha+Chofer -->
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-            <!-- FECHA -->
+            <!-- FECHA (Con bloqueo de fechas futuras para operadores) -->
             <div class="sm:col-span-3">
               <label class="block text-xs font-semibold text-slate-400 mb-1">FECHA</label>
               <input type="date" id="f-fecha" required class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none" />
@@ -317,15 +309,13 @@
               <input type="hidden" id="f-chofer-name" />
               <input type="hidden" id="f-chofer-cedula" />
 
-              <!-- Lista desplegable de autocompletado -->
               <div id="ficha-dropdown" class="hidden absolute left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl max-h-56 overflow-y-auto z-40 divide-y divide-slate-800"></div>
               <p id="ficha-error" class="hidden text-[11px] text-rose-400 mt-1 font-medium">Selecciona una ficha activa válida de la lista.</p>
             </div>
           </div>
 
-          <!-- Fila 2: Monto RD$, Monto US$, y Cálculos en Vivo (*TASA, *PAGADO, *COLITA) -->
+          <!-- Fila 2: Montos estrictamente positivos + Cálculos en vivo -->
           <div class="grid grid-cols-2 sm:grid-cols-12 gap-3 items-start">
-            <!-- MONTORD -->
             <div class="col-span-1 sm:col-span-3">
               <label class="block text-xs font-semibold text-slate-400 mb-1">MONTO RD$ *</label>
               <input
@@ -334,12 +324,11 @@
                 inputmode="decimal"
                 placeholder="0.00"
                 required
-                oninput="recalculateTripForm()"
+                oninput="sanitizePositiveDecimal(this); recalculateTripForm()"
                 class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-base font-bold text-white placeholder-slate-600 focus:outline-none"
               />
             </div>
 
-            <!-- MONTOUS -->
             <div class="col-span-1 sm:col-span-3">
               <label class="block text-xs font-semibold text-slate-400 mb-1">MONTO US$ *</label>
               <input
@@ -348,12 +337,11 @@
                 inputmode="decimal"
                 placeholder="0.00"
                 required
-                oninput="recalculateTripForm()"
+                oninput="sanitizePositiveDecimal(this); recalculateTripForm()"
                 class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-base font-bold text-white placeholder-slate-600 focus:outline-none"
               />
             </div>
 
-            <!-- TARJETA DE CÁLCULOS AUTOMÁTICOS (*) -->
             <div class="col-span-2 sm:col-span-6 grid grid-cols-3 gap-2 bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
               <div>
                 <span class="block text-[10px] uppercase text-slate-400">*TASA</span>
@@ -370,7 +358,7 @@
             </div>
           </div>
 
-          <!-- ALERTA INTELIGENTE DE TASA (Amarilla o Roja) -->
+          <!-- ALERTA INTELIGENTE DE TASA -->
           <div id="rate-alert-box" class="hidden rounded-xl p-3 text-xs flex items-start gap-2.5 border">
             <i id="rate-alert-icon" data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
             <div class="flex-1">
@@ -379,9 +367,8 @@
             </div>
           </div>
 
-          <!-- Fila 3: Tipo (Regular / Gerencia), Comentario Opcional y Botón Guardar -->
+          <!-- Fila 3: Tipo, Comentario y Guardar -->
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <!-- TIPO (Switch grande táctil + atajo teclado R / G) -->
             <div class="sm:col-span-4">
               <label class="block text-xs font-semibold text-slate-400 mb-1">TIPO DE SERVICIO <span class="text-[10px] text-slate-500 hidden sm:inline">(Teclas R / G)</span></label>
               <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
@@ -395,7 +382,6 @@
               <input type="hidden" id="f-tipo" value="Regular" />
             </div>
 
-            <!-- COMENTARIO OPCIONAL -->
             <div class="sm:col-span-5">
               <label class="block text-xs font-semibold text-slate-400 mb-1">COMENTARIO <span class="text-slate-500 font-normal">(Opcional)</span></label>
               <input
@@ -406,7 +392,6 @@
               />
             </div>
 
-            <!-- BOTÓN GUARDAR -->
             <div class="sm:col-span-3">
               <button type="submit" id="btn-save-trip" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-emerald-950/50 transition flex items-center justify-center gap-2 text-sm h-[42px]">
                 <i data-lucide="check-circle-2" class="w-4 h-4"></i>
@@ -417,7 +402,7 @@
         </form>
       </section>
 
-      <!-- TARJETAS DE TOTALES EN VIVO DEL REPORTE FILTRADO -->
+      <!-- TARJETAS DE TOTALES EN VIVO -->
       <section class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
           <p class="text-[11px] uppercase tracking-wider text-slate-400">Cobrado RD$</p>
@@ -451,9 +436,8 @@
         </div>
       </section>
 
-      <!-- FILTROS Y TABLA DEL REPORTE GENERAL (11 COLUMNAS) -->
+      <!-- FILTROS Y TABLA DEL REPORTE GENERAL -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
-        <!-- Barra de filtros y exportación -->
         <div class="p-4 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
             <div>
@@ -483,14 +467,13 @@
               <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
               <span>Copiar WhatsApp</span>
             </button>
-            <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+            <button id="btn-export-csv" onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
               <i data-lucide="download" class="w-3.5 h-3.5"></i>
               <span>Excel / CSV</span>
             </button>
           </div>
         </div>
 
-        <!-- Tabla exacta con las 10 columnas + Comentario -->
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm whitespace-nowrap">
             <thead>
@@ -506,7 +489,7 @@
                 <th class="py-3 px-3 text-right text-sky-400">*MONTOPAGADORD</th>
                 <th class="py-3 px-3 text-right text-emerald-400">*COLITA</th>
                 <th class="py-3 px-3">COMENTARIO</th>
-                <th id="th-admin-actions" class="py-3 px-3 text-center hidden">ACCIONES</th>
+                <th class="py-3 px-3 text-center">ACCIÓN</th>
               </tr>
             </thead>
             <tbody id="trips-tbody" class="divide-y divide-slate-800/70"></tbody>
@@ -519,7 +502,6 @@
     <!-- PESTAÑA 2: CONTROL DE CUOTAS (SEMANALES Y MENSUALES)      -->
     <!-- ========================================================= -->
     <main id="tab-cuotas" class="hidden flex-1 p-3 sm:p-5 space-y-5">
-      <!-- Formulario de Abono / Pago Libre -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
@@ -527,7 +509,7 @@
               <i data-lucide="wallet" class="w-5 h-5 text-emerald-400"></i>
               <span>Registrar Pago de Cuota (Bolsa Anual)</span>
             </h2>
-            <p class="text-xs text-slate-400 mt-0.5">Registra cualquier abono sin importar si paga de más o de menos; el sistema calcula hasta qué semana o mes cubre.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Abono libre sin importar si paga de más o de menos; calcula automáticamente hasta qué semana o mes cubre.</p>
           </div>
           <div class="flex items-center gap-2 text-xs">
             <span class="bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700 text-slate-300">
@@ -554,17 +536,16 @@
           </div>
           <div class="sm:col-span-2">
             <label class="block text-xs font-semibold text-slate-400 mb-1">MONTO RD$ *</label>
-            <input type="text" id="q-amount" inputmode="decimal" placeholder="0.00" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white" />
+            <input type="text" id="q-amount" inputmode="decimal" placeholder="0.00" required oninput="sanitizePositiveDecimal(this)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white" />
           </div>
           <div class="sm:col-span-2">
-            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition">
+            <button type="submit" id="btn-save-quota" class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition">
               Abonar Pago
             </button>
           </div>
         </form>
       </section>
 
-      <!-- Estado de Cuenta Anual por Chofer -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <h3 class="font-bold text-sm text-white">Estado Anual de Colaboradores y Miembros</h3>
@@ -600,36 +581,43 @@
     <!-- ========================================================= -->
     <main id="tab-admin" class="hidden flex-1 p-3 sm:p-5 space-y-5">
 
-      <!-- 3.1 Parámetros Globales -->
+      <!-- 3.1 Parámetros Globales y Respaldo -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
-        <h2 class="font-bold text-base text-white mb-3 flex items-center gap-2">
-          <i data-lucide="sliders" class="w-5 h-5 text-amber-400"></i>
-          <span>Parámetros Globales del Sistema</span>
-        </h2>
-        <form id="settings-form" class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="font-bold text-base text-white flex items-center gap-2">
+            <i data-lucide="sliders" class="w-5 h-5 text-amber-400"></i>
+            <span>Parámetros Globales y Seguridad</span>
+          </h2>
+          <button type="button" onclick="downloadFullBackup()" class="bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="database-backup" class="w-3.5 h-3.5"></i>
+            <span>Descargar Backup Completo</span>
+          </button>
+        </div>
+
+        <form id="settings-form" class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
           <div>
             <label class="block text-xs text-slate-400 mb-1">Tasa Pago Chofer</label>
-            <input type="text" id="set-base-rate" inputmode="decimal" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
+            <input type="text" id="set-base-rate" inputmode="decimal" oninput="sanitizePositiveDecimal(this)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
           </div>
           <div>
             <label class="block text-xs text-slate-400 mb-1">Alerta Amarilla (± Tasa)</label>
-            <input type="text" id="set-warn-diff" inputmode="decimal" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+            <input type="text" id="set-warn-diff" inputmode="decimal" oninput="sanitizePositiveDecimal(this)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Cuota Semanal Colaborador</label>
-            <input type="text" id="set-fee-colab" inputmode="decimal" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+            <label class="block text-xs text-slate-400 mb-1">Cuota Sem. Colaborador</label>
+            <input type="text" id="set-fee-colab" inputmode="decimal" oninput="sanitizePositiveDecimal(this)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Cuota Mensual Miembro</label>
-            <input type="text" id="set-fee-miembro" inputmode="decimal" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+            <label class="block text-xs text-slate-400 mb-1">Cuota Men. Miembro</label>
+            <input type="text" id="set-fee-miembro" inputmode="decimal" oninput="sanitizePositiveDecimal(this)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
           </div>
           <div>
             <label class="block text-xs text-slate-400 mb-1">Clave Maestra Admin</label>
             <input type="text" id="set-master-key" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-amber-400" />
           </div>
-          <div class="sm:col-span-5 flex justify-end mt-1">
-            <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs transition">
-              Guardar Parámetros
+          <div>
+            <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs h-[38px] transition">
+              Guardar Cambios
             </button>
           </div>
         </form>
@@ -637,13 +625,9 @@
 
       <!-- 3.2 Gestión de Fichas Fijas y Reasignación de Choferes -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- Lista y Reasignación de Fichas -->
         <section class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-base text-white">Fichas Fijas y Asignación Activa</h3>
-          </div>
+          <h3 class="font-bold text-base text-white">Fichas Fijas y Asignación Activa</h3>
 
-          <!-- Crear o Reasignar Ficha -->
           <form id="ficha-assign-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
             <div class="sm:col-span-3">
               <label class="block text-[10px] uppercase text-slate-400 mb-1">Ficha (Ej. F70)</label>
@@ -675,16 +659,15 @@
           </div>
         </section>
 
-        <!-- Bitácora de Cambios de Fichas -->
         <section class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col">
           <h3 class="font-bold text-base text-white mb-3">Historial de Movimientos de Fichas</h3>
           <div id="ficha-history-list" class="space-y-2.5 overflow-y-auto max-h-96 pr-1 text-xs"></div>
         </section>
       </div>
 
-      <!-- 3.3 Gestión de Usuarios y Choferes (Cédula, Rol y Categoría) -->
+      <!-- 3.3 Gestión de Usuarios, Choferes y Suspensiones -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
-        <h3 class="font-bold text-base text-white">Usuarios, Choferes y Accesos (Cédula + Clave)</h3>
+        <h3 class="font-bold text-base text-white">Usuarios, Choferes y Control de Acceso (Cédula 11 dígitos)</h3>
 
         <form id="user-create-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
           <div class="sm:col-span-3">
@@ -692,8 +675,8 @@
             <input type="text" id="usr-name" placeholder="Ej. Dorian Morales" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white" />
           </div>
           <div class="sm:col-span-2">
-            <label class="block text-[10px] uppercase text-slate-400 mb-1">Cédula (Login) *</label>
-            <input type="text" id="usr-cedula" inputmode="numeric" placeholder="00100000000" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white" />
+            <label class="block text-[10px] uppercase text-slate-400 mb-1">Cédula (11 núm.) *</label>
+            <input type="text" id="usr-cedula" inputmode="numeric" maxlength="13" placeholder="001-0000000-0" oninput="handleCedulaInput(this)" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm font-mono text-white" />
           </div>
           <div class="sm:col-span-2">
             <label class="block text-[10px] uppercase text-slate-400 mb-1">Contraseña *</label>
@@ -729,7 +712,8 @@
                 <th class="py-2.5 px-3">Cédula</th>
                 <th class="py-2.5 px-3">Rol</th>
                 <th class="py-2.5 px-3">Categoría</th>
-                <th class="py-2.5 px-3 text-right">Acción</th>
+                <th class="py-2.5 px-3">Estado Acceso</th>
+                <th class="py-2.5 px-3 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody id="adm-users-tbody" class="divide-y divide-slate-800"></tbody>
@@ -749,7 +733,7 @@
         <button onclick="closeFirebaseModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <p class="text-xs text-slate-400">
-        Pega aquí el objeto <code class="text-emerald-400">firebaseConfig</code> de tu consola de Firebase (Firestore Database habilitado). Se guardará en este navegador o puedes pegarlo directo en la variable <code class="text-emerald-400">DEFAULT_FIREBASE_CONFIG</code> del archivo HTML.
+        Pega aquí el objeto <code class="text-emerald-400">firebaseConfig</code> de tu consola de Firebase (Cloud Firestore habilitado).
       </p>
       <textarea id="fb-config-input" rows="7" placeholder='{"apiKey": "AIza...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-emerald-300 focus:outline-none"></textarea>
       <div class="flex justify-end gap-2">
@@ -765,12 +749,12 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc,
+      getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
       onSnapshot, query, orderBy, enableIndexedDbPersistence
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // =========================================================================
-    // 1. CONFIGURACIÓN DE FIREBASE (PEGA AQUÍ TUS CREDENCIALES DE FIREBASE)
+    // 1. CONFIGURACIÓN DE FIREBASE (PEGA AQUÍ TUS CREDENCIALES)
     // =========================================================================
     const DEFAULT_FIREBASE_CONFIG = {
       apiKey: "",
@@ -781,11 +765,14 @@
       appId: ""
     };
 
-    // Estado global en memoria
+    // Estado global
     let db = null;
     let useFirebase = false;
     let currentUser = null;
     let adminElevated = false;
+    let failedAttempts = 0;
+    let lockoutUntil = 0;
+    let isSavingTrip = false;
 
     let appSettings = {
       baseRate: 50,
@@ -802,52 +789,162 @@
     let quotasList = [];
 
     // =========================================================================
-    // GENERACIÓN DINÁMICA DE ICONO PWA PARA IPHONE / ANDROID / ESCRITORIO
+    // GENERACIÓN DEL ICONO CUADRADO FONDO SÓLIDO "ASOTATUR CONTROL" (PNG)
     // =========================================================================
-    function generateAppIcons() {
+    function generateAsotaturIcon() {
       const canvas = document.createElement('canvas');
       canvas.width = 512;
       canvas.height = 512;
       const ctx = canvas.getContext('2d');
 
-      // Fondo oscuro redondeado
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.roundRect(0, 0, 512, 512, 110);
-      ctx.fill();
+      // Fondo sólido azul marino oscuro (#0b1324)
+      ctx.fillStyle = '#0b1324';
+      ctx.fillRect(0, 0, 512, 512);
 
-      // Borde esmeralda
-      ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 22;
+      // Escudo central con volante y carretera (Verde esmeralda + Dorado)
+      ctx.save();
+      ctx.translate(256, 175);
+
+      // Contorno escudo exterior verde
       ctx.beginPath();
-      ctx.roundRect(24, 24, 464, 464, 92);
+      ctx.moveTo(0, -82);
+      ctx.lineTo(74, -58);
+      ctx.quadraticCurveTo(78, 35, 0, 88);
+      ctx.quadraticCurveTo(-78, 35, -74, -58);
+      ctx.closePath();
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = '#10b981';
       ctx.stroke();
 
-      // Texto C$
+      // Línea interior dorada
+      ctx.beginPath();
+      ctx.moveTo(0, -68);
+      ctx.lineTo(60, -48);
+      ctx.quadraticCurveTo(62, 26, 0, 72);
+      ctx.quadraticCurveTo(-62, 26, -60, -48);
+      ctx.closePath();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#f59e0b';
+      ctx.stroke();
+
+      // Volante estilizado
+      ctx.beginPath();
+      ctx.arc(0, -10, 34, 0, Math.PI * 2);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#10b981';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, -10, 10, 0, Math.PI * 2);
       ctx.fillStyle = '#10b981';
-      ctx.font = '900 220px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-32, -10);
+      ctx.lineTo(32, -10);
+      ctx.moveTo(0, -10);
+      ctx.lineTo(0, 22);
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#10b981';
+      ctx.stroke();
+
+      // Carretera curva cruzando abajo
+      ctx.beginPath();
+      ctx.moveTo(-45, 62);
+      ctx.quadraticCurveTo(-5, 22, 52, 8);
+      ctx.lineWidth = 12;
+      ctx.strokeStyle = '#0b1324';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-45, 62);
+      ctx.quadraticCurveTo(-5, 22, 52, 8);
+      ctx.lineWidth = 4;
+      ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Texto "ASOTATUR" en blanco sólido
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 66px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('C$', 256, 268);
+      ctx.fillText('ASOTATUR', 256, 338);
 
-      const pngUrl = canvas.toDataURL('image/png');
-      document.getElementById('apple-icon').href = pngUrl;
+      // Texto "CONTROL" en amarillo/dorado (#f59e0b)
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = '800 50px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('CONTROL', 256, 405);
+
+      const pngDataUrl = canvas.toDataURL('image/png');
+
+      // Aplicar a favicon, Apple Touch Icon, imágenes de UI y Manifest
+      document.getElementById('favicon').href = pngDataUrl;
+      document.getElementById('apple-icon').href = pngDataUrl;
+      const loginImg = document.getElementById('login-logo-img');
+      if (loginImg) loginImg.src = pngDataUrl;
+      const headerImg = document.getElementById('header-logo-img');
+      if (headerImg) headerImg.src = pngDataUrl;
 
       const manifest = {
-        name: "Colita Pro — Control de Flotilla",
-        short_name: "Colita Pro",
+        name: "ASOTATUR Control",
+        short_name: "ASOTATUR",
         start_url: ".",
         display: "standalone",
-        background_color: "#090e1a",
-        theme_color: "#0f172a",
-        icons: [{ src: pngUrl, sizes: "512x512", type: "image/png" }]
+        background_color: "#0b1324",
+        theme_color: "#0b1324",
+        icons: [
+          { src: pngDataUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+        ]
       };
-      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-      document.getElementById('manifest-link').href = URL.createObjectURL(manifestBlob);
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      document.getElementById('manifest-link').href = URL.createObjectURL(blob);
     }
 
     // =========================================================================
-    // INICIALIZACIÓN DE FIREBASE O RESPALDO LOCAL
+    // FORMATEADOR Y BLINDAJE ESTRICTO DE CÉDULA DOMINICANA (11 DÍGITOS)
+    // =========================================================================
+    window.handleCedulaInput = function(inputEl, counterId = null) {
+      let digits = inputEl.value.replace(/\D/g, '').slice(0, 11);
+
+      let formatted = digits;
+      if (digits.length > 3 && digits.length <= 10) {
+        formatted = `${digits.slice(0, 3)}-${digits.slice(3)}`;
+      } else if (digits.length === 11) {
+        formatted = `${digits.slice(0, 3)}-${digits.slice(3, 10)}-${digits.slice(10)}`;
+      }
+      inputEl.value = formatted;
+
+      if (counterId) {
+        const counterEl = document.getElementById(counterId);
+        if (counterEl) {
+          counterEl.textContent = `${digits.length} / 11`;
+          counterEl.className = digits.length === 11
+            ? "text-[11px] font-mono text-emerald-400 font-bold"
+            : "text-[11px] font-mono text-slate-500";
+        }
+      }
+    };
+
+    function formatCedulaDisplay(rawDigits) {
+      const d = (rawDigits || '').replace(/\D/g, '');
+      if (d.length !== 11) return d;
+      return `${d.slice(0, 3)}-${d.slice(3, 10)}-${d.slice(10)}`;
+    }
+
+    window.sanitizePositiveDecimal = function(inputEl) {
+      let val = inputEl.value.replace(',', '.').replace(/[^0-9.]/g, '');
+      const parts = val.split('.');
+      if (parts.length > 2) {
+        val = parts[0] + '.' + parts.slice(1).join('');
+      }
+      inputEl.value = val;
+    };
+
+    // =========================================================================
+    // CONEXIÓN FIREBASE O RESPALDO LOCAL
     // =========================================================================
     function getActiveFirebaseConfig() {
       if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) {
@@ -876,19 +973,17 @@
           setupFirestoreListeners();
           return;
         } catch (error) {
-          console.error("Error conectando Firebase:", error);
+          console.error("Error Firebase:", error);
           showToast("Error en credenciales Firebase. Usando modo local.", "error");
         }
       }
 
-      // Modo Local si aún no pegan las credenciales
       useFirebase = false;
       document.getElementById('firebase-setup-banner').classList.remove('hidden');
       loadLocalStorageData();
     }
 
     function setupFirestoreListeners() {
-      // 1. Settings
       onSnapshot(doc(db, "colita_config", "global"), (snap) => {
         if (snap.exists()) {
           appSettings = { ...appSettings, ...snap.data() };
@@ -898,7 +993,6 @@
         applySettingsToUI();
       });
 
-      // 2. Usuarios
       onSnapshot(collection(db, "colita_usuarios"), (snap) => {
         usersList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         if (usersList.length === 0) {
@@ -907,25 +1001,21 @@
         refreshAllViews();
       });
 
-      // 3. Fichas
       onSnapshot(collection(db, "colita_fichas"), (snap) => {
         fichasList = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
         refreshAllViews();
       });
 
-      // 4. Historial de Fichas
       onSnapshot(query(collection(db, "colita_fichas_historial"), orderBy("timestamp", "desc")), (snap) => {
         fichaHistory = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         renderFichaHistory();
       });
 
-      // 5. Viajes
       onSnapshot(query(collection(db, "colita_viajes"), orderBy("createdAt", "desc")), (snap) => {
         tripsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         refreshAllViews();
       });
 
-      // 6. Cuotas
       onSnapshot(query(collection(db, "colita_cuotas"), orderBy("date", "desc")), (snap) => {
         quotasList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         refreshAllViews();
@@ -936,9 +1026,10 @@
       const defaultAdmin = {
         cedula: "00000000000",
         password: "admin123",
-        name: "Administrador Principal",
+        name: "Administrador ASOTATUR",
         role: "admin",
-        category: "Miembro"
+        category: "Miembro",
+        suspended: false
       };
       await setDoc(doc(db, "colita_usuarios", defaultAdmin.cedula), defaultAdmin);
     }
@@ -946,7 +1037,7 @@
     function loadLocalStorageData() {
       appSettings = JSON.parse(localStorage.getItem('colita_settings')) || appSettings;
       usersList = JSON.parse(localStorage.getItem('colita_users')) || [
-        { id: "00000000000", cedula: "00000000000", password: "admin123", name: "Administrador Principal", role: "admin", category: "Miembro" }
+        { id: "00000000000", cedula: "00000000000", password: "admin123", name: "Administrador ASOTATUR", role: "admin", category: "Miembro", suspended: false }
       ];
       fichasList = JSON.parse(localStorage.getItem('colita_fichas')) || [];
       fichaHistory = JSON.parse(localStorage.getItem('colita_ficha_history')) || [];
@@ -968,19 +1059,52 @@
     }
 
     // =========================================================================
-    // LOGIN Y CONTROL DE ROLES
+    // LOGIN CON BLOQUEO DE 11 DÍGITOS, ANTI-FUERZA BRUTA Y SUSPENSIÓN
     // =========================================================================
     document.getElementById('login-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const cedula = document.getElementById('login-cedula').value.replace(/\D/g, '').trim();
-      const pass = document.getElementById('login-pass').value.trim();
 
-      const found = usersList.find(u => u.cedula === cedula && u.password === pass);
-      if (!found) {
-        showToast("Cédula o contraseña incorrecta.", "error");
+      if (Date.now() < lockoutUntil) {
+        const secs = Math.ceil((lockoutUntil - Date.now()) / 1000);
+        showToast(`Acceso bloqueado temporalmente. Espera ${secs}s.`, "error");
         return;
       }
 
+      const cedula = document.getElementById('login-cedula').value.replace(/\D/g, '');
+      const pass = document.getElementById('login-pass').value.trim();
+
+      if (cedula.length !== 11) {
+        showToast("La cédula debe tener exactamente 11 dígitos.", "error");
+        document.getElementById('login-cedula').focus();
+        return;
+      }
+
+      const found = usersList.find(u => u.cedula === cedula && u.password === pass);
+      if (!found) {
+        failedAttempts++;
+        if (failedAttempts >= 5) {
+          lockoutUntil = Date.now() + 60000;
+          const lockBox = document.getElementById('login-lockout-msg');
+          lockBox.textContent = "Demasiados intentos fallidos. Acceso bloqueado por 60 segundos.";
+          lockBox.classList.remove('hidden');
+          document.getElementById('btn-login').disabled = true;
+          setTimeout(() => {
+            failedAttempts = 0;
+            lockBox.classList.add('hidden');
+            document.getElementById('btn-login').disabled = false;
+          }, 60000);
+        } else {
+          showToast(`Cédula o contraseña incorrecta (Intento ${failedAttempts}/5).`, "error");
+        }
+        return;
+      }
+
+      if (found.suspended) {
+        showToast("Este usuario está suspendido. Contacta al Administrador.", "error");
+        return;
+      }
+
+      failedAttempts = 0;
       currentUser = found;
       adminElevated = (found.role === 'admin');
       localStorage.setItem('colita_session_cedula', found.cedula);
@@ -990,7 +1114,7 @@
     function checkSavedSession() {
       const savedCedula = localStorage.getItem('colita_session_cedula');
       if (savedCedula && usersList.length > 0) {
-        const found = usersList.find(u => u.cedula === savedCedula);
+        const found = usersList.find(u => u.cedula === savedCedula && !u.suspended);
         if (found) {
           currentUser = found;
           adminElevated = (found.role === 'admin');
@@ -1006,7 +1130,14 @@
       const roleLabel = adminElevated ? 'Admin' : (currentUser.role === 'operator' ? 'Operador' : 'Chofer');
       document.getElementById('user-badge').textContent = `${currentUser.name} (${roleLabel})`;
 
-      // Si es Chofer (Usuario de Vistas)
+      const today = getTodayISO();
+      const fechaInput = document.getElementById('f-fecha');
+      if (!adminElevated) {
+        fechaInput.max = today;
+      } else {
+        fechaInput.removeAttribute('max');
+      }
+
       if (currentUser.role === 'driver' && !adminElevated) {
         document.getElementById('main-nav').classList.add('hidden');
         document.getElementById('tab-registro').classList.add('hidden');
@@ -1015,7 +1146,6 @@
         document.getElementById('driver-readonly-view').classList.remove('hidden');
         document.getElementById('btn-unlock-admin').classList.remove('hidden');
 
-        const today = getTodayISO();
         const firstDayMonth = today.slice(0, 8) + '01';
         document.getElementById('drv-date-from').value = firstDayMonth;
         document.getElementById('drv-date-to').value = today;
@@ -1023,18 +1153,15 @@
         return;
       }
 
-      // Si es Operador o Admin
       document.getElementById('driver-readonly-view').classList.add('hidden');
       document.getElementById('main-nav').classList.remove('hidden');
 
       if (adminElevated) {
         document.getElementById('nav-admin-btn').classList.remove('hidden');
         document.getElementById('btn-unlock-admin').classList.add('hidden');
-        document.getElementById('th-admin-actions').classList.remove('hidden');
       } else {
         document.getElementById('nav-admin-btn').classList.add('hidden');
         document.getElementById('btn-unlock-admin').classList.remove('hidden');
-        document.getElementById('th-admin-actions').classList.add('hidden');
       }
 
       switchTab('tab-registro');
@@ -1126,7 +1253,6 @@
       document.getElementById('ficha-error').classList.add('hidden');
       document.getElementById('btn-clear-ficha').classList.remove('hidden');
 
-      // Pasar foco directo a Monto RD$ para fluidez en móvil y PC
       document.getElementById('f-montord').focus();
     };
 
@@ -1146,7 +1272,7 @@
     });
 
     // =========================================================================
-    // CÁLCULOS AUTOMÁTICOS (*TASA, *MONTOPAGADORD, *COLITA) Y ANTI-ERRORES
+    // CÁLCULOS AUTOMÁTICOS Y ANTI-ERRORES
     // =========================================================================
     function getHistoricalAverageRate() {
       const validRates = tripsList
@@ -1159,8 +1285,8 @@
     }
 
     window.recalculateTripForm = function() {
-      const rd = parseFloat(document.getElementById('f-montord').value.replace(',', '.')) || 0;
-      const us = parseFloat(document.getElementById('f-montous').value.replace(',', '.')) || 0;
+      const rd = parseFloat(document.getElementById('f-montord').value) || 0;
+      const us = parseFloat(document.getElementById('f-montous').value) || 0;
       const baseRate = Number(appSettings.baseRate) || 50;
 
       const tasa = us > 0 ? (rd / us) : 0;
@@ -1180,7 +1306,6 @@
       saveBtn.disabled = false;
 
       if (rd > 0 && us > 0) {
-        // 1. Bloqueo Rojo: Tasa menor a baseRate (colita negativa) o absurda (> 95)
         if (tasa < baseRate) {
           alertBox.className = "rounded-xl p-3 text-xs flex items-start gap-2.5 border bg-rose-950/70 border-rose-500/50 text-rose-200";
           alertTitle.textContent = `Error Bloqueante: Tasa (${tasa.toFixed(2)}) menor a ${baseRate}`;
@@ -1199,7 +1324,6 @@
           return;
         }
 
-        // 2. Alerta Amarilla: Desviación contra el promedio histórico
         const histAvg = getHistoricalAverageRate();
         if (histAvg && Math.abs(tasa - histAvg) >= Number(appSettings.warnDiff)) {
           alertBox.className = "rounded-xl p-3 text-xs flex items-start gap-2.5 border bg-amber-950/70 border-amber-500/50 text-amber-200";
@@ -1236,7 +1360,6 @@
       }
     };
 
-    // Atajos de teclado en PC (Teclas R / G y navegación rápida con Enter)
     document.addEventListener('keydown', (e) => {
       const tag = document.activeElement.tagName;
       if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
@@ -1245,7 +1368,7 @@
       }
     });
 
-    ['f-fecha', 'f-recibo', 'f-montord', 'f-montous', 'f-comentario'].forEach((id, idx, arr) => {
+    ['f-fecha', 'f-recibo', 'f-montord', 'f-montous', 'f-comentario'].forEach((id) => {
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('keydown', (e) => {
@@ -1258,9 +1381,10 @@
       });
     });
 
-    // Guardar Viaje
     document.getElementById('trip-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (isSavingTrip) return;
+
       const fichaCode = document.getElementById('f-ficha-code').value;
       const choferName = document.getElementById('f-chofer-name').value;
       const choferCedula = document.getElementById('f-chofer-cedula').value;
@@ -1272,60 +1396,78 @@
       }
 
       const fecha = document.getElementById('f-fecha').value;
+      if (!adminElevated && fecha > getTodayISO()) {
+        showToast("No puedes registrar viajes con fecha futura.", "error");
+        return;
+      }
+
       const recibo = document.getElementById('f-recibo').value.trim();
-      const montord = parseFloat(document.getElementById('f-montord').value.replace(',', '.')) || 0;
-      const montous = parseFloat(document.getElementById('f-montous').value.replace(',', '.')) || 0;
+      const montord = parseFloat(document.getElementById('f-montord').value) || 0;
+      const montous = parseFloat(document.getElementById('f-montous').value) || 0;
       const tipo = document.getElementById('f-tipo').value;
       const comentario = document.getElementById('f-comentario').value.trim();
 
       if (montord <= 0 || montous <= 0) {
-        showToast("Ingresa montos válidos en RD$ y US$.", "error");
+        showToast("Ingresa montos válidos mayores a cero.", "error");
         return;
       }
 
-      const baseRate = Number(appSettings.baseRate) || 50;
-      const tasa = Number((montord / montous).toFixed(4));
-      const montopagadord = Number((montous * baseRate).toFixed(2));
-      const colita = Number((montord - montopagadord).toFixed(2));
+      isSavingTrip = true;
+      const saveBtn = document.getElementById('btn-save-trip');
+      saveBtn.disabled = true;
 
-      const newTrip = {
-        fecha,
-        recibo,
-        ficha: fichaCode,
-        montord,
-        montous,
-        tasa,
-        tipo,
-        chofer: choferName,
-        choferCedula,
-        montopagadord,
-        colita,
-        comentario,
-        createdBy: currentUser.cedula,
-        createdAt: new Date().toISOString()
-      };
+      try {
+        const baseRate = Number(appSettings.baseRate) || 50;
+        const tasa = Number((montord / montous).toFixed(4));
+        const montopagadord = Number((montous * baseRate).toFixed(2));
+        const colita = Number((montord - montopagadord).toFixed(2));
 
-      if (useFirebase) {
-        await addDoc(collection(db, "colita_viajes"), newTrip);
-      } else {
-        newTrip.id = 'trip_' + Date.now();
-        tripsList.unshift(newTrip);
-        saveLocalState();
+        const newTrip = {
+          fecha,
+          recibo,
+          ficha: fichaCode,
+          montord,
+          montous,
+          tasa,
+          tipo,
+          chofer: choferName,
+          choferCedula,
+          montopagadord,
+          colita,
+          comentario,
+          createdBy: currentUser.cedula,
+          createdAt: new Date().toISOString()
+        };
+
+        if (useFirebase) {
+          await addDoc(collection(db, "colita_viajes"), newTrip);
+        } else {
+          newTrip.id = 'trip_' + Date.now();
+          tripsList.unshift(newTrip);
+          saveLocalState();
+        }
+
+        document.getElementById('f-recibo').value = '';
+        document.getElementById('f-montord').value = '';
+        document.getElementById('f-montous').value = '';
+        document.getElementById('f-comentario').value = '';
+        document.getElementById('recibo-warning').classList.add('hidden');
+        clearSelectedFicha();
+        recalculateTripForm();
+        showToast(`Viaje guardado (${fichaCode} — Colita RD$ ${formatNum(colita)})`, "success");
+      } finally {
+        setTimeout(() => {
+          isSavingTrip = false;
+          saveBtn.disabled = false;
+        }, 800);
       }
-
-      // Limpieza inteligente (mantiene fecha intacta para seguir digitando rápido)
-      document.getElementById('f-recibo').value = '';
-      document.getElementById('f-montord').value = '';
-      document.getElementById('f-montous').value = '';
-      document.getElementById('f-comentario').value = '';
-      document.getElementById('recibo-warning').classList.add('hidden');
-      clearSelectedFicha();
-      recalculateTripForm();
-      showToast(`Viaje guardado (${fichaCode} — Colita RD$ ${formatNum(colita)})`, "success");
     });
 
     window.deleteTrip = async function(id) {
-      if (!adminElevated) return;
+      if (!adminElevated) {
+        showToast("Solo el Administrador puede eliminar registros.", "error");
+        return;
+      }
       if (!confirm("¿Seguro que deseas eliminar este registro?")) return;
       if (useFirebase) {
         await deleteDoc(doc(db, "colita_viajes", id));
@@ -1334,6 +1476,22 @@
         saveLocalState();
       }
       showToast("Registro eliminado.", "success");
+    };
+
+    window.quickQuotaFromTrip = function(choferCedula) {
+      if (!choferCedula) {
+        showToast("Este registro no tiene cédula vinculada.", "error");
+        return;
+      }
+      switchTab('tab-cuotas');
+      const sel = document.getElementById('q-chofer');
+      sel.value = choferCedula;
+      const driver = usersList.find(u => u.cedula === choferCedula);
+      if (driver) {
+        const suggested = driver.category === 'Miembro' ? appSettings.feeMiembro : appSettings.feeColaborador;
+        document.getElementById('q-amount').value = suggested;
+      }
+      document.getElementById('q-amount').focus();
     };
 
     // =========================================================================
@@ -1389,13 +1547,16 @@
             <td class="py-2.5 px-3 text-right font-mono text-sky-400 font-semibold">${formatNum(t.montopagadord)}</td>
             <td class="py-2.5 px-3 text-right font-mono text-emerald-400 font-bold">${formatNum(t.colita)}</td>
             <td class="py-2.5 px-3 text-xs text-slate-400 max-w-[180px] truncate" title="${t.comentario || ''}">${t.comentario || ''}</td>
-            ${adminElevated ? `
-              <td class="py-2.5 px-3 text-center">
-                <button onclick="deleteTrip('${t.id}')" class="text-rose-400 hover:text-rose-300 p-1" title="Eliminar">
+            <td class="py-2.5 px-3 text-center flex items-center justify-center gap-1.5">
+              <button onclick="quickQuotaFromTrip('${t.choferCedula || ''}')" class="text-sky-400 hover:text-sky-300 p-1" title="Abonar Cuota a este Chofer">
+                <i data-lucide="wallet" class="w-4 h-4"></i>
+              </button>
+              ${adminElevated ? `
+                <button onclick="deleteTrip('${t.id}')" class="text-rose-400 hover:text-rose-300 p-1" title="Eliminar (Admin)">
                   <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
-              </td>
-            ` : ''}
+              ` : ''}
+            </td>
           </tr>
         `;
       }).join('');
@@ -1445,7 +1606,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Informe_Colita_${getTodayISO()}.csv`;
+      a.download = `ASOTATUR_Colita_${getTodayISO()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     };
@@ -1469,7 +1630,7 @@
 
       const from = document.getElementById('filter-from').value;
       const to = document.getElementById('filter-to').value;
-      const header = `📊 *INFORME DE COLITA* (${from === to ? from : `${from} al ${to}`})
+      const header = `📊 *ASOTATUR CONTROL — INFORME DE COLITA* (${from === to ? from : `${from} al ${to}`})
 
 `;
       const footer = `
@@ -1487,12 +1648,12 @@
     };
 
     // =========================================================================
-    // VISTA PERSONAL DEL CHOFER (USUARIO DE VISTAS — SOLO LECTURA)
+    // VISTA PERSONAL DEL CHOFER (USUARIO DE VISTAS — AISLADO)
     // =========================================================================
     window.renderDriverView = function() {
       if (!currentUser) return;
       document.getElementById('drv-welcome-name').textContent = `Hola, ${currentUser.name}`;
-      document.getElementById('drv-category-info').textContent = `Cédula: ${currentUser.cedula} • Categoría: ${currentUser.category || 'Colaborador'}`;
+      document.getElementById('drv-category-info').textContent = `Cédula: ${formatCedulaDisplay(currentUser.cedula)} • Categoría: ${currentUser.category || 'Colaborador'}`;
 
       const from = document.getElementById('drv-date-from').value;
       const to = document.getElementById('drv-date-to').value;
@@ -1525,7 +1686,6 @@
       document.getElementById('drv-stat-count').textContent = myTrips.length;
       document.getElementById('drv-stat-pay').textContent = `RD$ ${formatNum(totPay)}`;
 
-      // Estado de Cuota Personal del Año Actual
       const currentYear = new Date().getFullYear();
       const qStatus = calculateDriverQuotaStatus(currentUser, currentYear);
       document.getElementById('drv-quota-status').textContent = qStatus.coverageText;
@@ -1566,7 +1726,7 @@
       const remainder = unitFee > 0 ? (paidTotal % unitFee) : 0;
 
       const expectedToDate = elapsedPeriods * unitFee;
-      const diffToDate = paidTotal - expectedToDate; // Positivo = adelantado, Negativo = atrasado
+      const diffToDate = paidTotal - expectedToDate;
       const annualTotal = totalPeriods * unitFee;
       const remainingYear = Math.max(0, annualTotal - paidTotal);
 
@@ -1584,13 +1744,7 @@
         balanceText = `Debe RD$ ${formatNum(Math.abs(diffToDate))} al día de hoy`;
       }
 
-      return {
-        paidTotal,
-        coverageText,
-        diffToDate,
-        balanceText,
-        remainingYear
-      };
+      return { paidTotal, coverageText, diffToDate, balanceText, remainingYear };
     }
 
     document.getElementById('quota-form').addEventListener('submit', async (e) => {
@@ -1601,10 +1755,10 @@
 
       const year = Number(document.getElementById('q-year').value);
       const date = document.getElementById('q-date').value;
-      const amount = parseFloat(document.getElementById('q-amount').value.replace(',', '.')) || 0;
+      const amount = parseFloat(document.getElementById('q-amount').value) || 0;
 
       if (amount <= 0) {
-        showToast("Ingresa un monto válido.", "error");
+        showToast("Ingresa un monto válido mayor a cero.", "error");
         return;
       }
 
@@ -1657,7 +1811,7 @@
     };
 
     // =========================================================================
-    // PANEL DE ADMINISTRACIÓN (FICHAS FIJAS, HISTORIAL, USUARIOS, PARÁMETROS)
+    // PANEL DE ADMINISTRACIÓN
     // =========================================================================
     document.getElementById('settings-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1690,11 +1844,10 @@
       document.getElementById('set-master-key').value = appSettings.masterKey;
     }
 
-    // Asignar o Reasignar Ficha Fija con Bitácora Histórica
     document.getElementById('ficha-assign-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       let code = document.getElementById('adm-ficha-code').value.trim().toUpperCase();
-      if (/^\d+$/.test(code)) code = 'F' + code; // Si ponen 70, lo normaliza a F70
+      if (/^\d+$/.test(code)) code = 'F' + code;
 
       const driverCedula = document.getElementById('adm-ficha-driver').value;
       const driver = usersList.find(u => u.cedula === driverCedula);
@@ -1788,18 +1941,21 @@
       `).join('');
     }
 
-    // Crear y listar usuarios/choferes
     document.getElementById('user-create-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('usr-name').value.trim();
-      const cedula = document.getElementById('usr-cedula').value.replace(/\D/g, '').trim();
+      const cedula = document.getElementById('usr-cedula').value.replace(/\D/g, '');
       const password = document.getElementById('usr-pass').value.trim();
       const role = document.getElementById('usr-role').value;
       const category = document.getElementById('usr-category').value;
 
-      if (!name || !cedula || !password) return;
+      if (cedula.length !== 11) {
+        showToast("La cédula debe tener exactamente 11 dígitos.", "error");
+        return;
+      }
+      if (!name || !password) return;
 
-      const userData = { cedula, password, name, role, category };
+      const userData = { cedula, password, name, role, category, suspended: false };
 
       if (useFirebase) {
         await setDoc(doc(db, "colita_usuarios", cedula), userData);
@@ -1814,12 +1970,30 @@
       showToast(`Usuario ${name} guardado correctamente.`, "success");
     });
 
+    window.toggleUserSuspension = async function(cedula) {
+      if (cedula === currentUser.cedula) {
+        showToast("No puedes suspender tu propio usuario activo.", "error");
+        return;
+      }
+      const u = usersList.find(item => item.cedula === cedula);
+      if (!u) return;
+      const nextSuspended = !u.suspended;
+
+      if (useFirebase) {
+        await updateDoc(doc(db, "colita_usuarios", cedula), { suspended: nextSuspended });
+      } else {
+        u.suspended = nextSuspended;
+        saveLocalState();
+      }
+      showToast(`Acceso de ${u.name} ${nextSuspended ? 'suspendido' : 'reactivado'}.`, "success");
+    };
+
     window.deleteUser = async function(cedula) {
       if (cedula === currentUser.cedula) {
         showToast("No puedes eliminar tu propio usuario activo.", "error");
         return;
       }
-      if (!confirm("¿Eliminar este usuario?")) return;
+      if (!confirm("¿Eliminar definitivamente este usuario?")) return;
       if (useFirebase) {
         await deleteDoc(doc(db, "colita_usuarios", cedula));
       } else {
@@ -1830,27 +2004,55 @@
     };
 
     function renderUsersAdminAndSelects() {
-      // Tabla Admin Usuarios
       document.getElementById('adm-users-tbody').innerHTML = usersList.map(u => {
         const roleNames = { admin: 'Administrador', operator: 'Operador', driver: 'Chofer (Vista)' };
+        const isSuspended = Boolean(u.suspended);
         return `
           <tr>
             <td class="py-2.5 px-3 font-semibold text-white">${u.name}</td>
-            <td class="py-2.5 px-3 font-mono text-xs text-slate-300">${u.cedula}</td>
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-300">${formatCedulaDisplay(u.cedula)}</td>
             <td class="py-2.5 px-3 text-xs">${roleNames[u.role] || u.role}</td>
             <td class="py-2.5 px-3 text-xs">${u.category || 'Colaborador'}</td>
-            <td class="py-2.5 px-3 text-right">
+            <td class="py-2.5 px-3">
+              <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold ${isSuspended ? 'bg-rose-500/15 text-rose-400' : 'bg-emerald-500/15 text-emerald-400'}">
+                ${isSuspended ? 'Suspendido' : 'Activo'}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-right space-x-2">
+              <button onclick="toggleUserSuspension('${u.cedula}')" class="text-amber-400 hover:text-amber-300 text-xs">
+                ${isSuspended ? 'Reactivar' : 'Suspender'}
+              </button>
               <button onclick="deleteUser('${u.cedula}')" class="text-rose-400 hover:text-rose-300 text-xs">Eliminar</button>
             </td>
           </tr>
         `;
       }).join('');
 
-      // Selects de Choferes en Admin y Cuotas
-      const optionsHtml = usersList.map(u => `<option value="${u.cedula}">${u.name} (${u.category || 'Colaborador'})</option>`).join('');
+      const activeUsers = usersList.filter(u => !u.suspended);
+      const optionsHtml = activeUsers.map(u => `<option value="${u.cedula}">${u.name} (${u.category || 'Colaborador'})</option>`).join('');
       document.getElementById('adm-ficha-driver').innerHTML = optionsHtml;
       document.getElementById('q-chofer').innerHTML = optionsHtml;
     }
+
+    window.downloadFullBackup = function() {
+      const backup = {
+        exportedAt: new Date().toISOString(),
+        settings: appSettings,
+        users: usersList,
+        fichas: fichasList,
+        fichaHistory,
+        trips: tripsList,
+        quotas: quotasList
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ASOTATUR_Backup_${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Copia de seguridad descargada.", "success");
+    };
 
     function refreshAllViews() {
       renderTripsTable();
@@ -1914,7 +2116,7 @@
         closeFirebaseModal();
         location.reload();
       } catch (e) {
-        showToast("JSON inválido. Asegúrate de pegar el objeto firebaseConfig en formato JSON válido.", "error");
+        showToast("JSON inválido. Asegúrate de pegar el objeto firebaseConfig válido.", "error");
       }
     };
 
@@ -1922,7 +2124,7 @@
     // ARRANQUE INICIAL
     // =========================================================================
     (async function boot() {
-      generateAppIcons();
+      generateAsotaturIcon();
       const today = getTodayISO();
       const currentYear = new Date().getFullYear();
 
